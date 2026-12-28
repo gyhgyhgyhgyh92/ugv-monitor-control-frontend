@@ -1,0 +1,441 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" font-family="Microsoft YaHei, PingFang SC, Noto Sans SC, sans-serif">
+<rect width="1440" height="810" fill="#F1F5F9"/>
+<g id="g_0_block">
+<rect x="0" y="0" width="1440" height="810" rx="6" fill="#F1F5F9" />
+</g>
+<g id="g_1_block">
+<rect x="0" y="0" width="208" height="810" rx="6" fill="#0F172A" />
+</g>
+<g id="g_2_UGV">
+<rect x="20" y="16" width="38" height="30" rx="5" fill="#2563EB" />
+<text x="39" y="35.2" text-anchor="middle" font-size="12" fill="#FFFFFF" font-weight="700">
+<tspan x="39" >UGV</tspan>
+</text>
+</g>
+<g id="g_3_无人车监控控制">
+<rect x="66" y="20" width="138" height="24" rx="0" fill="none" />
+<text x="75" y="37.6" text-anchor="start" font-size="16" fill="#FFFFFF" font-weight="700">
+<tspan x="75" >无人车监控控制</tspan>
+</text>
+</g>
+<g id="g_4_实时监控">
+<rect x="12" y="72" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="97.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >实时监控</tspan>
+</text>
+</g>
+<g id="g_5_感知与视频">
+<rect x="12" y="124" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="149.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >感知与视频</tspan>
+</text>
+</g>
+<g id="g_6_任务与手动控制">
+<rect x="12" y="176" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="201.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >任务与手动控制</tspan>
+</text>
+</g>
+<g id="g_7_告警与日志">
+<rect x="12" y="228" width="184" height="42" rx="6" fill="#2563EB" />
+<text x="21" y="253.9" text-anchor="start" font-size="14" fill="#FFFFFF" font-weight="700">
+<tspan x="21" >告警与日志</tspan>
+</text>
+</g>
+<g id="g_8_历史与回放">
+<rect x="12" y="280" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="305.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >历史与回放</tspan>
+</text>
+</g>
+<g id="g_9_用户与权限">
+<rect x="12" y="332" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="357.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >用户与权限</tspan>
+</text>
+</g>
+<g id="g_10_block">
+<rect x="208" y="0" width="1232" height="58" rx="6" fill="#FFFFFF" />
+</g>
+<g id="g_11_block">
+<rect x="208" y="58" width="1232" height="1" rx="6" fill="#E2E8F0" />
+</g>
+<g id="g_12_告警与日志">
+<rect x="234" y="17" width="240" height="26" rx="0" fill="none" />
+<text x="243" y="36.0" text-anchor="start" font-size="17" fill="#1E293B" font-weight="700">
+<tspan x="243" >告警与日志</tspan>
+</text>
+</g>
+<g id="g_13_在线">
+<rect x="488" y="16" width="48" height="24" rx="12" fill="#DCFCE7" />
+<text x="512" y="31.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="512" >在线</tspan>
+</text>
+</g>
+<g id="g_14_16_ms">
+<rect x="544" y="18" width="54" height="22" rx="0" fill="none" />
+<text x="553" y="33.2" text-anchor="start" font-size="12" fill="#64748B">
+<tspan x="553" >16 ms</tspan>
+</text>
+</g>
+<g id="g_15_移动端画板">
+<rect x="880" y="14" width="112" height="30" rx="5" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1"/>
+<text x="936" y="33.2" text-anchor="middle" font-size="12" fill="#64748B">
+<tspan x="936" >移动端画板</tspan>
+</text>
+</g>
+<g id="g_16_自动重连__">
+<rect x="1008" y="16" width="100" height="28" rx="6" fill="#DBEAFE" />
+<text x="1058" y="33.9" text-anchor="middle" font-size="11" fill="#2563EB">
+<tspan x="1058" >自动重连 ●</tspan>
+</text>
+</g>
+<g id="g_17_急停">
+<rect x="1120" y="12" width="82" height="34" rx="5" fill="#EF4444" stroke="#EF4444" stroke-width="1"/>
+<text x="1161" y="33.2" text-anchor="middle" font-size="12" fill="#FFFFFF" font-weight="700">
+<tspan x="1161" >急停</tspan>
+</text>
+</g>
+<g id="g_18_管理员_admin">
+<rect x="1214" y="18" width="106" height="24" rx="0" fill="none" />
+<text x="1267" y="34.2" text-anchor="middle" font-size="12" fill="#1E293B" font-weight="700">
+<tspan x="1267" >管理员 admin</tspan>
+</text>
+</g>
+<g id="g_19_退出登录">
+<rect x="1324" y="14" width="98" height="30" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1373" y="33.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="1373" >退出登录</tspan>
+</text>
+</g>
+<g id="g_20___活跃告警提醒_设备离线_32">
+<rect x="228" y="76" width="1192" height="44" rx="6" fill="#FEF2F2" />
+<text x="237" y="102.2" text-anchor="start" font-size="12" fill="#EF4444" font-weight="700">
+<tspan x="237" >⚠ 活跃告警提醒：设备离线（3278 ms &gt; 3000 ms） · 传感器数据异常（57.72℃ &gt; 50℃）   [查看告警]   [声音：开]</tspan>
+</text>
+</g>
+<g id="g_21_block">
+<rect x="228" y="132" width="1192" height="230" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_22_真实物理工况测试_零_Moc">
+<rect x="246" y="142" width="700" height="26" rx="0" fill="none" />
+<text x="255" y="159.9" text-anchor="start" font-size="14" fill="#1E293B" font-weight="700">
+<tspan x="255" >真实物理工况测试（零 Mock：由规则引擎评估真实遥测触发）</tspan>
+</text>
+</g>
+<g id="g_23_真实超速驱动测试">
+<rect x="246" y="180" width="368" height="44" rx="5" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+<text x="430" y="206.6" text-anchor="middle" font-size="13" fill="#EF4444">
+<tspan x="430" >真实超速驱动测试</tspan>
+</text>
+</g>
+<g id="g_24_真实靠近障碍测试">
+<rect x="634" y="180" width="368" height="44" rx="5" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+<text x="818" y="206.6" text-anchor="middle" font-size="13" fill="#EF4444">
+<tspan x="818" >真实靠近障碍测试</tspan>
+</text>
+</g>
+<g id="g_25_电池快速放电测试">
+<rect x="1022" y="180" width="368" height="44" rx="5" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+<text x="1206" y="206.6" text-anchor="middle" font-size="13" fill="#EF4444">
+<tspan x="1206" >电池快速放电测试</tspan>
+</text>
+</g>
+<g id="g_26_高温环境参数测试">
+<rect x="246" y="236" width="368" height="44" rx="5" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+<text x="430" y="262.6" text-anchor="middle" font-size="13" fill="#EF4444">
+<tspan x="430" >高温环境参数测试</tspan>
+</text>
+</g>
+<g id="g_27_遥测真实断流测试">
+<rect x="634" y="236" width="368" height="44" rx="5" fill="#EF4444" stroke="#EF4444" stroke-width="1"/>
+<text x="818" y="262.6" text-anchor="middle" font-size="13" fill="#FFFFFF">
+<tspan x="818" >遥测真实断流测试</tspan>
+</text>
+</g>
+<g id="g_28_定位源中断测试">
+<rect x="1022" y="236" width="368" height="44" rx="5" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+<text x="1206" y="262.6" text-anchor="middle" font-size="13" fill="#EF4444">
+<tspan x="1206" >定位源中断测试</tspan>
+</text>
+</g>
+<g id="g_29_恢复正常物理工况">
+<rect x="1246" y="232" width="156" height="56" rx="5" fill="#DCFCE7" stroke="#BBF7D0" stroke-width="1"/>
+<text x="1324" y="264.2" text-anchor="middle" font-size="12" fill="#16A34A">
+<tspan x="1324" >恢复正常物理工况</tspan>
+</text>
+</g>
+<g id="g_30_一键复位所有工况">
+<rect x="1246" y="184" width="160" height="24" rx="0" fill="none" />
+<text x="1255" y="200.2" text-anchor="start" font-size="12" fill="#16A34A" font-weight="700">
+<tspan x="1255" >一键复位所有工况</tspan>
+</text>
+</g>
+<g id="g_31_block">
+<rect x="228" y="376" width="1192" height="416" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_32_告警记录">
+<rect x="246" y="390" width="104" height="30" rx="5" fill="#2563EB" stroke="#2563EB" stroke-width="1"/>
+<text x="298" y="409.2" text-anchor="middle" font-size="12" fill="#FFFFFF">
+<tspan x="298" >告警记录</tspan>
+</text>
+</g>
+<g id="g_33_操作与任务日志">
+<rect x="358" y="390" width="128" height="30" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="422" y="409.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="422" >操作与任务日志</tspan>
+</text>
+</g>
+<g id="g_34_告警类型__">
+<rect x="246" y="434" width="150" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="255" y="453.2" text-anchor="start" font-size="12" fill="#64748B">
+<tspan x="255" >告警类型 ▾</tspan>
+</text>
+</g>
+<g id="g_35_级别__">
+<rect x="406" y="434" width="130" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="415" y="453.2" text-anchor="start" font-size="12" fill="#64748B">
+<tspan x="415" >级别 ▾</tspan>
+</text>
+</g>
+<g id="g_36_确认状态__">
+<rect x="546" y="434" width="130" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="555" y="453.2" text-anchor="start" font-size="12" fill="#64748B">
+<tspan x="555" >确认状态 ▾</tspan>
+</text>
+</g>
+<g id="g_37_关键词">
+<rect x="686" y="434" width="180" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="695" y="453.2" text-anchor="start" font-size="12" fill="#64748B">
+<tspan x="695" >关键词</tspan>
+</text>
+</g>
+<g id="g_38_查询">
+<rect x="876" y="434" width="70" height="30" rx="5" fill="#2563EB" stroke="#2563EB" stroke-width="1"/>
+<text x="911" y="453.2" text-anchor="middle" font-size="12" fill="#FFFFFF">
+<tspan x="911" >查询</tspan>
+</text>
+</g>
+<g id="g_39_告警规则配置">
+<rect x="962" y="434" width="126" height="30" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1025" y="453.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="1025" >告警规则配置</tspan>
+</text>
+</g>
+<g id="g_40_导出_CSV">
+<rect x="1098" y="434" width="102" height="30" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1149" y="453.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="1149" >导出 CSV</tspan>
+</text>
+</g>
+<g id="g_41_导出_Excel">
+<rect x="1210" y="434" width="108" height="30" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1264" y="453.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="1264" >导出 Excel</tspan>
+</text>
+</g>
+<g id="g_42_类型____________触发">
+<rect x="246" y="478" width="1156" height="34" rx="6" fill="#E6F4F1" />
+<text x="255" y="499.2" text-anchor="start" font-size="12" fill="#1E293B" font-weight="700">
+<tspan x="255" >类型            触发值 / 阈值            级别         发生时间               状态            操作</tspan>
+</text>
+</g>
+<g id="g_43_block">
+<rect x="246" y="518" width="1156" height="40" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_44_设备离线">
+<rect x="262" y="527" width="160" height="22" rx="0" fill="none" />
+<text x="271" y="542.2" text-anchor="start" font-size="12" fill="#1E293B" font-weight="700">
+<tspan x="271" >设备离线</tspan>
+</text>
+</g>
+<g id="g_45_3278_ms____300">
+<rect x="434" y="527" width="210" height="22" rx="0" fill="none" />
+<text x="443" y="542.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="443" >3278 ms / &gt;3000 ms</tspan>
+</text>
+</g>
+<g id="g_46_ERROR">
+<rect x="652" y="526" width="56" height="24" rx="12" fill="#FEE2E2" />
+<text x="680" y="541.9" text-anchor="middle" font-size="11" fill="#EF4444">
+<tspan x="680" >ERROR</tspan>
+</text>
+</g>
+<g id="g_47_已恢复">
+<rect x="860" y="526" width="68" height="24" rx="12" fill="#DCFCE7" />
+<text x="894" y="541.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="894" >已恢复</tspan>
+</text>
+</g>
+<g id="g_48_确认">
+<rect x="1110" y="524" width="78" height="28" rx="5" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1149" y="541.9" text-anchor="middle" font-size="11" fill="#64748B">
+<tspan x="1149" >确认</tspan>
+</text>
+</g>
+<g id="g_49_block">
+<rect x="246" y="562" width="1156" height="40" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_50_车速超限">
+<rect x="262" y="571" width="160" height="22" rx="0" fill="none" />
+<text x="271" y="586.2" text-anchor="start" font-size="12" fill="#1E293B" font-weight="700">
+<tspan x="271" >车速超限</tspan>
+</text>
+</g>
+<g id="g_51_18_0_km_h____1">
+<rect x="434" y="571" width="210" height="22" rx="0" fill="none" />
+<text x="443" y="586.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="443" >18.0 km/h / &gt;12 km/h</tspan>
+</text>
+</g>
+<g id="g_52_WARN">
+<rect x="652" y="570" width="56" height="24" rx="12" fill="#FEF3C7" />
+<text x="680" y="585.9" text-anchor="middle" font-size="11" fill="#D97706">
+<tspan x="680" >WARN</tspan>
+</text>
+</g>
+<g id="g_53_已恢复">
+<rect x="860" y="570" width="68" height="24" rx="12" fill="#DCFCE7" />
+<text x="894" y="585.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="894" >已恢复</tspan>
+</text>
+</g>
+<g id="g_54_确认">
+<rect x="1110" y="568" width="78" height="28" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1149" y="585.9" text-anchor="middle" font-size="11" fill="#1E293B">
+<tspan x="1149" >确认</tspan>
+</text>
+</g>
+<g id="g_55_block">
+<rect x="246" y="606" width="1156" height="40" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_56_障碍物距离过近">
+<rect x="262" y="615" width="160" height="22" rx="0" fill="none" />
+<text x="271" y="630.2" text-anchor="start" font-size="12" fill="#1E293B" font-weight="700">
+<tspan x="271" >障碍物距离过近</tspan>
+</text>
+</g>
+<g id="g_57_0_654_m____0_8">
+<rect x="434" y="615" width="210" height="22" rx="0" fill="none" />
+<text x="443" y="630.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="443" >0.654 m / &lt;0.8 m</tspan>
+</text>
+</g>
+<g id="g_58_ERROR">
+<rect x="652" y="614" width="56" height="24" rx="12" fill="#FEE2E2" />
+<text x="680" y="629.9" text-anchor="middle" font-size="11" fill="#EF4444">
+<tspan x="680" >ERROR</tspan>
+</text>
+</g>
+<g id="g_59_活跃">
+<rect x="860" y="614" width="68" height="24" rx="12" fill="#FEE2E2" />
+<text x="894" y="629.9" text-anchor="middle" font-size="11" fill="#EF4444">
+<tspan x="894" >活跃</tspan>
+</text>
+</g>
+<g id="g_60_确认">
+<rect x="1110" y="612" width="78" height="28" rx="5" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1149" y="629.9" text-anchor="middle" font-size="11" fill="#64748B">
+<tspan x="1149" >确认</tspan>
+</text>
+</g>
+<g id="g_61_block">
+<rect x="246" y="650" width="1156" height="40" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_62_电量低">
+<rect x="262" y="659" width="160" height="22" rx="0" fill="none" />
+<text x="271" y="674.2" text-anchor="start" font-size="12" fill="#1E293B" font-weight="700">
+<tspan x="271" >电量低</tspan>
+</text>
+</g>
+<g id="g_63_15_9______20__">
+<rect x="434" y="659" width="210" height="22" rx="0" fill="none" />
+<text x="443" y="674.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="443" >15.9 % / &lt;20 %</tspan>
+</text>
+</g>
+<g id="g_64_WARN">
+<rect x="652" y="658" width="56" height="24" rx="12" fill="#FEF3C7" />
+<text x="680" y="673.9" text-anchor="middle" font-size="11" fill="#D97706">
+<tspan x="680" >WARN</tspan>
+</text>
+</g>
+<g id="g_65_已恢复">
+<rect x="860" y="658" width="68" height="24" rx="12" fill="#DCFCE7" />
+<text x="894" y="673.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="894" >已恢复</tspan>
+</text>
+</g>
+<g id="g_66_确认">
+<rect x="1110" y="656" width="78" height="28" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1149" y="673.9" text-anchor="middle" font-size="11" fill="#1E293B">
+<tspan x="1149" >确认</tspan>
+</text>
+</g>
+<g id="g_67_block">
+<rect x="246" y="694" width="1156" height="40" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_68_传感器数据异常">
+<rect x="262" y="703" width="160" height="22" rx="0" fill="none" />
+<text x="271" y="718.2" text-anchor="start" font-size="12" fill="#1E293B" font-weight="700">
+<tspan x="271" >传感器数据异常</tspan>
+</text>
+</g>
+<g id="g_69_57_72______50_">
+<rect x="434" y="703" width="210" height="22" rx="0" fill="none" />
+<text x="443" y="718.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="443" >57.72 ℃ / &gt;50 ℃</tspan>
+</text>
+</g>
+<g id="g_70_WARN">
+<rect x="652" y="702" width="56" height="24" rx="12" fill="#FEF3C7" />
+<text x="680" y="717.9" text-anchor="middle" font-size="11" fill="#D97706">
+<tspan x="680" >WARN</tspan>
+</text>
+</g>
+<g id="g_71_已恢复">
+<rect x="860" y="702" width="68" height="24" rx="12" fill="#DCFCE7" />
+<text x="894" y="717.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="894" >已恢复</tspan>
+</text>
+</g>
+<g id="g_72_确认">
+<rect x="1110" y="700" width="78" height="28" rx="5" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1149" y="717.9" text-anchor="middle" font-size="11" fill="#64748B">
+<tspan x="1149" >确认</tspan>
+</text>
+</g>
+<g id="g_73_block">
+<rect x="246" y="738" width="1156" height="40" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_74_定位丢失">
+<rect x="262" y="747" width="160" height="22" rx="0" fill="none" />
+<text x="271" y="762.2" text-anchor="start" font-size="12" fill="#1E293B" font-weight="700">
+<tspan x="271" >定位丢失</tspan>
+</text>
+</g>
+<g id="g_75_1___0">
+<rect x="434" y="747" width="210" height="22" rx="0" fill="none" />
+<text x="443" y="762.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="443" >1 / 0</tspan>
+</text>
+</g>
+<g id="g_76_ERROR">
+<rect x="652" y="746" width="56" height="24" rx="12" fill="#FEE2E2" />
+<text x="680" y="761.9" text-anchor="middle" font-size="11" fill="#EF4444">
+<tspan x="680" >ERROR</tspan>
+</text>
+</g>
+<g id="g_77_已恢复">
+<rect x="860" y="746" width="68" height="24" rx="12" fill="#DCFCE7" />
+<text x="894" y="761.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="894" >已恢复</tspan>
+</text>
+</g>
+<g id="g_78_确认">
+<rect x="1110" y="744" width="78" height="28" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1149" y="761.9" text-anchor="middle" font-size="11" fill="#1E293B">
+<tspan x="1149" >确认</tspan>
+</text>
+</g>
+</svg>

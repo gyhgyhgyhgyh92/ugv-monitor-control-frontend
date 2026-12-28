@@ -1,0 +1,288 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" font-family="Microsoft YaHei, PingFang SC, Noto Sans SC, sans-serif">
+<rect width="1440" height="810" fill="#F1F5F9"/>
+<g id="g_0_block">
+<rect x="0" y="0" width="1440" height="810" rx="6" fill="#F1F5F9" />
+</g>
+<g id="g_1_block">
+<rect x="0" y="0" width="208" height="810" rx="6" fill="#0F172A" />
+</g>
+<g id="g_2_UGV">
+<rect x="20" y="16" width="38" height="30" rx="5" fill="#2563EB" />
+<text x="39" y="35.2" text-anchor="middle" font-size="12" fill="#FFFFFF" font-weight="700">
+<tspan x="39" >UGV</tspan>
+</text>
+</g>
+<g id="g_3_无人车监控控制">
+<rect x="66" y="20" width="138" height="24" rx="0" fill="none" />
+<text x="75" y="37.6" text-anchor="start" font-size="16" fill="#FFFFFF" font-weight="700">
+<tspan x="75" >无人车监控控制</tspan>
+</text>
+</g>
+<g id="g_4_实时监控">
+<rect x="12" y="72" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="97.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >实时监控</tspan>
+</text>
+</g>
+<g id="g_5_感知与视频">
+<rect x="12" y="124" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="149.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >感知与视频</tspan>
+</text>
+</g>
+<g id="g_6_任务与手动控制">
+<rect x="12" y="176" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="201.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >任务与手动控制</tspan>
+</text>
+</g>
+<g id="g_7_告警与日志">
+<rect x="12" y="228" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="253.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >告警与日志</tspan>
+</text>
+</g>
+<g id="g_8_历史与回放">
+<rect x="12" y="280" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="305.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >历史与回放</tspan>
+</text>
+</g>
+<g id="g_9_用户与权限">
+<rect x="12" y="332" width="184" height="42" rx="6" fill="#2563EB" />
+<text x="21" y="357.9" text-anchor="start" font-size="14" fill="#FFFFFF" font-weight="700">
+<tspan x="21" >用户与权限</tspan>
+</text>
+</g>
+<g id="g_10_block">
+<rect x="208" y="0" width="1232" height="58" rx="6" fill="#FFFFFF" />
+</g>
+<g id="g_11_block">
+<rect x="208" y="58" width="1232" height="1" rx="6" fill="#E2E8F0" />
+</g>
+<g id="g_12_用户与权限">
+<rect x="234" y="17" width="240" height="26" rx="0" fill="none" />
+<text x="243" y="36.0" text-anchor="start" font-size="17" fill="#1E293B" font-weight="700">
+<tspan x="243" >用户与权限</tspan>
+</text>
+</g>
+<g id="g_13_在线">
+<rect x="488" y="16" width="48" height="24" rx="12" fill="#DCFCE7" />
+<text x="512" y="31.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="512" >在线</tspan>
+</text>
+</g>
+<g id="g_14_16_ms">
+<rect x="544" y="18" width="54" height="22" rx="0" fill="none" />
+<text x="553" y="33.2" text-anchor="start" font-size="12" fill="#64748B">
+<tspan x="553" >16 ms</tspan>
+</text>
+</g>
+<g id="g_15_移动端画板">
+<rect x="880" y="14" width="112" height="30" rx="5" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1"/>
+<text x="936" y="33.2" text-anchor="middle" font-size="12" fill="#64748B">
+<tspan x="936" >移动端画板</tspan>
+</text>
+</g>
+<g id="g_16_自动重连__">
+<rect x="1008" y="16" width="100" height="28" rx="6" fill="#DBEAFE" />
+<text x="1058" y="33.9" text-anchor="middle" font-size="11" fill="#2563EB">
+<tspan x="1058" >自动重连 ●</tspan>
+</text>
+</g>
+<g id="g_17_急停">
+<rect x="1120" y="12" width="82" height="34" rx="5" fill="#EF4444" stroke="#EF4444" stroke-width="1"/>
+<text x="1161" y="33.2" text-anchor="middle" font-size="12" fill="#FFFFFF" font-weight="700">
+<tspan x="1161" >急停</tspan>
+</text>
+</g>
+<g id="g_18_管理员_admin">
+<rect x="1214" y="18" width="106" height="24" rx="0" fill="none" />
+<text x="1267" y="34.2" text-anchor="middle" font-size="12" fill="#1E293B" font-weight="700">
+<tspan x="1267" >管理员 admin</tspan>
+</text>
+</g>
+<g id="g_19_退出登录">
+<rect x="1324" y="14" width="98" height="30" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1373" y="33.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="1373" >退出登录</tspan>
+</text>
+</g>
+<g id="g_20_block">
+<rect x="228" y="76" width="1192" height="250" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_21_角色权限矩阵说明">
+<rect x="246" y="90" width="300" height="24" rx="0" fill="none" />
+<text x="255" y="107.3" text-anchor="start" font-size="15" fill="#1E293B" font-weight="700">
+<tspan x="255" >角色权限矩阵说明</tspan>
+</text>
+</g>
+<g id="g_22_角色____________权限">
+<rect x="246" y="126" width="1156" height="34" rx="6" fill="#E6F4F1" />
+<text x="255" y="147.2" text-anchor="start" font-size="12" fill="#1E293B" font-weight="700">
+<tspan x="255" >角色            权限范围概述                                具体权限项</tspan>
+</text>
+</g>
+<g id="g_23_管理员_admin_______">
+<rect x="246" y="164" width="1156" height="48" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="255" y="192.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="255" >管理员 admin        全部系统权限（全菜单、用户角色修改、告警规则配置）      *:*:*</tspan>
+</text>
+</g>
+<g id="g_24_操作员_operator____">
+<rect x="246" y="214" width="1156" height="48" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<text x="255" y="242.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="255" >操作员 operator     监控查看 + 手动控制/急停 + 任务管理 + 告警确认 + 历史查看与导出   monitor:view, control:manual, task:manage…</tspan>
+</text>
+</g>
+<g id="g_25_查看员_viewer______">
+<rect x="246" y="264" width="1156" height="48" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="255" y="292.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="255" >查看员 viewer       仅实时监控、感知查看与历史查看（无控制/导出/用户权限）       monitor:view, history:view</tspan>
+</text>
+</g>
+<g id="g_26_block">
+<rect x="228" y="342" width="1192" height="440" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_27_用户与角色权限管理">
+<rect x="246" y="358" width="320" height="24" rx="0" fill="none" />
+<text x="255" y="375.3" text-anchor="start" font-size="15" fill="#1E293B" font-weight="700">
+<tspan x="255" >用户与角色权限管理</tspan>
+</text>
+</g>
+<g id="g_28_刷新列表">
+<rect x="1260" y="354" width="140" height="32" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1330" y="374.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="1330" >刷新列表</tspan>
+</text>
+</g>
+<g id="g_29_用户_ID_____账号____">
+<rect x="246" y="404" width="1156" height="36" rx="6" fill="#E6F4F1" />
+<text x="255" y="426.2" text-anchor="start" font-size="12" fill="#1E293B" font-weight="700">
+<tspan x="255" >用户 ID     账号           昵称            当前角色       修改角色             状态</tspan>
+</text>
+</g>
+<g id="g_30_block">
+<rect x="246" y="448" width="1156" height="60" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_31_1">
+<rect x="266" y="466" width="80" height="24" rx="0" fill="none" />
+<text x="275" y="482.6" text-anchor="start" font-size="13" fill="#1E293B">
+<tspan x="275" >1</tspan>
+</text>
+</g>
+<g id="g_32_admin">
+<rect x="380" y="466" width="160" height="24" rx="0" fill="none" />
+<text x="389" y="482.6" text-anchor="start" font-size="13" fill="#1E293B" font-weight="700">
+<tspan x="389" >admin</tspan>
+</text>
+</g>
+<g id="g_33_系统管理员">
+<rect x="580" y="466" width="160" height="24" rx="0" fill="none" />
+<text x="589" y="482.6" text-anchor="start" font-size="13" fill="#1E293B">
+<tspan x="589" >系统管理员</tspan>
+</text>
+</g>
+<g id="g_34_admin">
+<rect x="770" y="466" width="74" height="24" rx="12" fill="#DBEAFE" />
+<text x="807" y="481.9" text-anchor="middle" font-size="11" fill="#2563EB">
+<tspan x="807" >admin</tspan>
+</text>
+</g>
+<g id="g_35_管理员__">
+<rect x="900" y="460" width="180" height="36" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<text x="990" y="482.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="990" >管理员 ▾</tspan>
+</text>
+</g>
+<g id="g_36_启用">
+<rect x="1150" y="466" width="60" height="24" rx="12" fill="#DCFCE7" />
+<text x="1180" y="481.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="1180" >启用</tspan>
+</text>
+</g>
+<g id="g_37_block">
+<rect x="246" y="516" width="1156" height="60" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_38_2">
+<rect x="266" y="534" width="80" height="24" rx="0" fill="none" />
+<text x="275" y="550.5" text-anchor="start" font-size="13" fill="#1E293B">
+<tspan x="275" >2</tspan>
+</text>
+</g>
+<g id="g_39_operator">
+<rect x="380" y="534" width="160" height="24" rx="0" fill="none" />
+<text x="389" y="550.5" text-anchor="start" font-size="13" fill="#1E293B" font-weight="700">
+<tspan x="389" >operator</tspan>
+</text>
+</g>
+<g id="g_40_操作员">
+<rect x="580" y="534" width="160" height="24" rx="0" fill="none" />
+<text x="589" y="550.5" text-anchor="start" font-size="13" fill="#1E293B">
+<tspan x="589" >操作员</tspan>
+</text>
+</g>
+<g id="g_41_operator">
+<rect x="770" y="534" width="74" height="24" rx="12" fill="#DCFCE7" />
+<text x="807" y="549.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="807" >operator</tspan>
+</text>
+</g>
+<g id="g_42_操作员__">
+<rect x="900" y="528" width="180" height="36" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<text x="990" y="550.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="990" >操作员 ▾</tspan>
+</text>
+</g>
+<g id="g_43_启用">
+<rect x="1150" y="534" width="60" height="24" rx="12" fill="#DCFCE7" />
+<text x="1180" y="549.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="1180" >启用</tspan>
+</text>
+</g>
+<g id="g_44_block">
+<rect x="246" y="584" width="1156" height="60" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_45_3">
+<rect x="266" y="602" width="80" height="24" rx="0" fill="none" />
+<text x="275" y="618.5" text-anchor="start" font-size="13" fill="#1E293B">
+<tspan x="275" >3</tspan>
+</text>
+</g>
+<g id="g_46_viewer">
+<rect x="380" y="602" width="160" height="24" rx="0" fill="none" />
+<text x="389" y="618.5" text-anchor="start" font-size="13" fill="#1E293B" font-weight="700">
+<tspan x="389" >viewer</tspan>
+</text>
+</g>
+<g id="g_47_查看员">
+<rect x="580" y="602" width="160" height="24" rx="0" fill="none" />
+<text x="589" y="618.5" text-anchor="start" font-size="13" fill="#1E293B">
+<tspan x="589" >查看员</tspan>
+</text>
+</g>
+<g id="g_48_viewer">
+<rect x="770" y="602" width="74" height="24" rx="12" fill="#F1F5F9" />
+<text x="807" y="617.9" text-anchor="middle" font-size="11" fill="#64748B">
+<tspan x="807" >viewer</tspan>
+</text>
+</g>
+<g id="g_49_查看员__">
+<rect x="900" y="596" width="180" height="36" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<text x="990" y="618.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="990" >查看员 ▾</tspan>
+</text>
+</g>
+<g id="g_50_启用">
+<rect x="1150" y="602" width="60" height="24" rx="12" fill="#DCFCE7" />
+<text x="1180" y="617.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="1180" >启用</tspan>
+</text>
+</g>
+<g id="g_51_安全与权限说明_密码在_SQ">
+<rect x="246" y="672" width="1150" height="70" rx="0" fill="none" />
+<text x="255" y="711.2" text-anchor="start" font-size="12" fill="#64748B">
+<tspan x="255" >安全与权限说明：密码在 SQLite 中以 scrypt 加盐哈希存储，接口不返回密码字段；前端动态路由按角色过滤注册 + 后端每个受保护接口鉴权双重拦截；viewer 菜单中不显示「任务与手动控制」和「用户与权限」。</tspan>
+</text>
+</g>
+</svg>

@@ -1,10 +1,12 @@
 # 无人车实时监控与任务控制前端系统（MVP）
 
-基于开源项目 `xingyiaaaa/SparkCarWeb`（Apache-2.0）为主体，按《前端开发技术课程设计——无人车实时监控与任务控制前端系统设计与实现》要求，从 8 个合规开源项目迁移对应模块补齐。支持双模式：**Linux VM 零 Mock 正式联调**（Gazebo Fortress 物理小车 + 真实 ROS2 + VM 真实后端 `server/`，N01 已实测 12/12 通过）与**本机离线 Mock 备用模式**（`mock-server/` 代码完整保留，无需 ROS2 即可一键演示与跑通离线回归）。114 项需求核对全部 `✅`。
+基于开源项目 `xingyiaaaa/SparkCarWeb`（Apache-2.0）为主体，按《前端开发技术课程设计——无人车实时监控与任务控制前端系统设计与实现》要求，从 8 个合规开源项目迁移对应模块补齐。支持双模式：**Linux VM 零 Mock 正式联调**（Gazebo Fortress 物理小车 + 真实 ROS2 + VM 真实后端 `server/`，N01 已实测 **19/19 通过**，3 个出厂任务模板已逐个全程实测 **3/3 completed**）与**本机离线 Mock 备用模式**（`mock-server/` 代码完整保留，无需 ROS2 即可一键演示与跑通离线回归）。114 项需求核对全部 `✅`（其中 N01 为零 Mock 全链路实测，R22 为高德在线底图专项实测，其余 113 项沿用各自原离线 Mock/专项证据口径）。
 
 - 主体与供体迁移映射、许可证声明：[`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)、`docs/REQUIREMENTS_CHECKLIST.md` 第一节
 - 114 项需求逐项核对与实测证据：[`docs/REQUIREMENTS_CHECKLIST.md`](./docs/REQUIREMENTS_CHECKLIST.md)
-- REST / WebSocket 接口文档：[`docs/API.md`](./docs/API.md)
+- REST / WebSocket 接口文档：[`docs/API.md`](./docs/API.md)（以 VM 零 Mock 正式后端为主体，附离线 Mock 差异附录）
+- 操作手册（分步操作与零 Mock 故障排查 FAQ）：[`docs/USER_MANUAL.md`](./docs/USER_MANUAL.md)
+- 课程设计报告、原型、答辩 PPT 与演示视频交付物：`deliverables/`（索引见 `deliverables/README.md`）
 - 最终分发许可证：GPL-3.0-only（根 `LICENSE` 为 GPLv3 官方全文，各上游 LICENSE 原文见 `licenses/`）
 
 ## 1. 环境依赖与技术栈
@@ -114,11 +116,13 @@ VITE_API_BASE_URL=
 
 ## 4. 操作手册
 
+> 完整逐动作操作步骤、3 个出厂模板实测耗时、6 类真实工况恢复时间对照与 18 条零 Mock 专项 FAQ 见独立手册 **[`docs/USER_MANUAL.md`](./docs/USER_MANUAL.md)**（随附导出版本 `deliverables/操作手册.docx/.pdf`）。以下为核心要点摘要。
+
 1. **登录与权限**：输入账号密码登录；刷新页面通过 Token 恢复会话并动态注册对应路由；查看员尝试越权接口将被前端指令与后端 403 双重拦截；管理员可在“用户管理”中修改角色并持久化。
 2. **实时监控（`/monitor`）**：查看 GPS 经纬度/海拔、车速（km/h 与 m/s）、剩余电量、运行模式（手动/自动/仿真）、网络延迟与系统真实 CPU/内存；遥测约 100ms/帧（刷新节流 200ms，≤500ms）；切换「地理地图」与「SLAM 工作台（主体原生）」；地图显示车辆航向角、正常/告警/手动三色轨迹，支持日期时间范围筛选；页面提供一键快捷任务下发/暂停/继续/终止。
 3. **感知与视频（`/perception`）**：2D 点云画布可调节密度与障碍物标注、「点云 ECharts 散点可视化」支持点数上限滑块；**零 Mock（external）模式下**：前视窗口自动切为 `MJPEG` 协议播放 VM `web_video_server` 的真实物理相机流（`http://<VM_IP>:8080/stream?topic=/camera/image_raw`），支持 JPEG 画质（95/85/60）与暂停定格，后/左/右三窗口如实显示「xx物理相机未接入」；**本地 Mock 备用模式下**：前/后/左/右四路 HLS 多窗口同屏播放并支持 RTMP→HLS 转流（`POST /api/video/rtmp-relay`）。IMU 加速度/陀螺仪、毫米波、超声波折线与温湿度/气压仪表盘带阈值标线与异常高亮。
 4. **任务控制（`/control`）**：虚拟摇杆（移动端 ≥220px）、方向键与刹车，速度上限 5km/h 与转向角限幅；急停最高优先级立即下发并锁定全部控制输入，必须二次确认并等待后端 `/api/control/estop/release` 回执才解锁；「步骤快速编排」支持 `nav/charge/wait/robot/photo/park/avoid` 节点与任务模板下发。零 Mock 模式下速度指令经 rosbridge `/cmd_vel` 到 `cmd_mux` 再驱动物理小车，任务由 VM 后端单一发布到 `/task_chain/command`、物理闭环执行并通过 `/task_chain/status` 回报真实进度。
-5. **告警与日志（`/alarms`）**：6 类告警（离线/低电量/超速/障碍物过近/定位丢失/传感器异常）触发页面红色警示框、可选提示音与桌面通知，告警记录含时间/类型/触发值；「告警规则配置」抽屉可调整阈值并持久化。**零 Mock 模式下**场景注入按钮替换为「真实工况测试」卡片（`overspeed_drive`、`approach_obstacle`、`battery_drain`、`env_temp_high`、`loc_lost_test`、`normal`），仅下发真实控制/物理参数调整，由规则引擎按遥测触发告警；**本地 Mock 备用模式下**保留场景注入按钮。
+5. **告警与日志（`/alarms`）**：6 类告警（离线/低电量/超速/障碍物过近/定位丢失/传感器异常）触发页面红色警示框、可选提示音与桌面通知，告警记录含时间/类型/触发值；「告警规则配置」抽屉（仅 admin）可调整阈值并持久化。**零 Mock 模式下**场景注入按钮替换为「真实工况测试」卡片（6 个测试工况：`overspeed_drive`、`approach_obstacle`、`battery_drain`、`env_temp_high`、`sensor_offline`（真实 SIGSTOP 暂停 `mission_runner` 5s 并自动 SIGCONT 恢复）、`loc_lost_test`，外加 1 个复位按钮 `normal` 恢复正常物理工况），仅下发真实控制/物理参数调整或进程信号，由规则引擎按遥测触发告警（注意 `normal` 会同时停止正在运行的任务）；**本地 Mock 备用模式下**保留场景注入按钮。
 6. **历史回放与导出（`/history`）**：按时间范围查询轨迹后播放，同步推进传感器数值与曲线游标；支持 1x/2x/4x 倍速与拖动定位；传感器、轨迹、告警、任务日志均可导出 CSV（含 BOM）与 Excel，另可 JSZip 一键打包三类 CSV。**零 Mock 模式下**数据全部来自 VM 后端实时采集的 SQLite 记录（无预填），视频区展示与当前时间最接近的任务真实相机抓拍照片（无抓拍时显示如实提示，不播放预录视频）；本地 Mock 模式保留原 HLS 时间轴回放。
 7. **响应式**：1920×1080 PC 使用 Element Plus 桌面布局；768×1024 平板自适应；375×667 手机切换 Vant 导航与 Tabbar，保留监控、急停与简单任务控制，摇杆放大至 ≥220px。
 
@@ -134,9 +138,14 @@ NO_PROXY=127.0.0.1,localhost node scripts/run-e2e.mjs spec responsive.spec.ts  #
 node scripts/mock-selftest.mjs                                # Mock 服务 12 组自测
 ```
 
-本机实测：`lint` **0 error / 0 warning**、Vitest **18 文件 86 例全通过**、`npm run build`（`vue-tsc` + `vite build`）通过、离线备用 Mock 模式生产 E2E **28/28 全通过**（`test-results/e2e-results.json`：`expected:28, unexpected:0`）、开发态 E2E **1/1 通过**（`e2e-dev-results.json`）、Mock 自测 **12 组全 PASS**、高德在线底图实测通过（`R22` 已标 ✅，`test-results/r22-amap-report.json`）。
+本机实测：`lint` **0 error / 0 warning**、Vitest **23 文件 99 例全通过**、Python 标准库单测（跟随控制、GNSS 融合、充电判定）**14 例全通过**、`npm run build`（`vue-tsc` + `vite build`）通过、离线备用 Mock 模式生产 E2E **28/28 全通过**（`test-results/e2e-results.json`：`expected:28, unexpected:0`，含 `control-task.spec.ts` 6/6）、开发态 E2E **1/1 通过**（`e2e-dev-results.json`）、Mock 自测 **12 组全 PASS**、高德在线底图实测通过（`R22` 已标 ✅，`test-results/r22-amap-report.json`）。
 
-零 Mock VM 在线联调（`N01`）实测：执行 `node scripts/verify-zero-mock-vm.mjs 192.168.88.128`（追加 `--with-reconnect` 可同时跑 rosbridge 重启断连重连实测），最新一轮 **19/19 项检查全部通过**（包含 6 类告警全部真实触发、点云无假兜底、跟随多模式闭环、完整任务跑完与真实抓拍回放匹配、地图快照与官方 SLAM 保存服务落盘、真实 rosbridge 断连重连）（报告 `test-results/zero-mock-vm-report.json` `pass: true`，截图 `test-results/screenshots/zero-mock-*.png`）。报告逐项核验：本机 3001/9090 无 Mock 监听、后端 `zeroMockBackend: true`、真实 GPS/电量/速度/里程计、ROS 关键话题（`/odom`、`/scan`、`/map`、`/camera/image_raw`、`/battery_state`）与 SLAM 地图、物理手动位移、急停 HTTP 423 与解锁回执、任务进度增长与暂停零偏差冻结及终止、无 Mock 按钮且 5 种真实工况 5/5 由规则引擎产生新告警、历史轨迹零预填且 `ts >= dbCreatedAt`、前视 `640×360` MJPEG 出图且两帧不同与其余 3 路离线提示、跟随弹窗真实图传、`pageErrors` 为 0。E2E 启动器 `scripts/run-e2e.mjs` 会自动以离线 Leaflet + Mock 环境运行测试，不受 `.env.local` 的 external/高德配置影响；跑完 `prod`/`spec` E2E 后本机 `dist/` 会被重建为离线版，需再执行 `npm run build` 恢复 external 正式构建。
+零 Mock VM 在线联调（`N01`）实测：执行 `node scripts/verify-zero-mock-vm.mjs 192.168.88.128 --with-reconnect`，最新一轮 **19/19 项检查全部通过**（包含 6 类告警全部真实触发、点云无假兜底、跟随多模式物理运动、完整任务跑完与真实抓拍回放匹配、地图快照与官方 SLAM 保存服务落盘、真实 rosbridge 断连重连）（报告 `test-results/zero-mock-vm-report.json` `pass: true`）。报告逐项核验：本机 3001/9090 无 Mock 监听、后端 `zeroMockBackend: true`、真实 GPS/电量/速度、ROS 关键话题（`/odom`、`/scan`、`/map`、`/camera/image_raw`、`/battery_state`）、物理手动位移、急停 HTTP 423 与解锁回执、任务进度增长与暂停零偏差冻结及终止、无 Mock 按钮且 **6 类真实工况 6/6** 由规则引擎产生新告警、历史轨迹零预填且 `ts >= dbCreatedAt`、前视 `640×360` MJPEG 出图且两帧不同与其余 3 路离线提示、跟随弹窗真实图传、`pageErrors` 为 0。E2E 启动器 `scripts/run-e2e.mjs` 会自动以离线 Leaflet + Mock 环境运行测试，不受 `.env.local` 的 external/高德配置影响；跑完 `prod`/`spec` E2E 后本机 `dist/` 会被重建为离线版，需再执行 `npm run build` 恢复 external 正式构建。
+
+出厂任务模板与规划入链实测：
+- 执行 `node scripts/verify-templates-vm.mjs 192.168.88.128` 逐个下发数据库真实 3 个出厂模板，**3/3 全部 `completed` 100%**，并核验独立 GPS 航迹物理里程 >2m、Gazebo 世界真值定位误差（1.3–2.1cm）、拍照 JPEG 有效与充电 SoC 真实上升，报告在 `test-results/template-verification-report.json`。
+- 执行 `node scripts/capture-zero-mock-assets.mjs 192.168.88.128` 在正式页面自动实测「示例起终点自动规划 → 生成导航任务 → UI 下发至 `completed`」并采集全套实测截图（报告 `test-results/final-assets-report.json`）。
+- 本轮根因修正：修正了 SDF 驱动轮关节 `<axis>` 与差速插件正方向相反导致的线/角速度双反相缺陷，定位与规划控制由轮式里程计升级为 **GNSS（杆臂补偿）+ IMU 航向融合**场地世界坐标，并为局部避障增加绕行方向承诺锁与规划障碍膨胀/拉绳简化（详见课程设计报告）。
 
 ## 6. 常见问题
 
@@ -157,11 +166,23 @@ src/{api,assets,components,composables,config,directives,layouts,pinia,router,st
 server/             # VM 零 Mock 真实后端（Node 22 + node:sqlite + rosbridge 客户端 + 规则引擎 + 历史采集，部署于 VM ~/ugv_server）
 vm-gazebo/          # Gazebo Fortress 世界/小车 SDF、桥接配置生成、SLAM 参数、4 个闭环 Python 节点、一键启停/安装脚本
 mock-server/        # 本地离线模拟车端与后端（代码保留备用，仅 mock 模式/离线回归用）
-scripts/            # dev / run-e2e / smoke-prod / mock-selftest / verify-zero-mock-vm.mjs（零 Mock 12 项验收）
-tests/{unit,e2e}/   # Vitest 单测 + Playwright 系统 Chrome E2E
-docs/               # REQUIREMENTS_CHECKLIST.md（114 项核对）与 API.md
-licenses/           # 9 份上游 LICENSE 原文
-dist/               # 可直接部署的生产构建产物
+scripts/            # dev / run-e2e / smoke-prod / mock-selftest / verify-zero-mock-vm.mjs（19 项验收）/ verify-templates-vm.mjs / capture-zero-mock-assets.mjs
+tests/{unit,e2e}/   # Vitest 单测（23 文件 99 例）+ Playwright 系统 Chrome E2E
+docs/               # REQUIREMENTS_CHECKLIST.md（114 项核对）、API.md（接口文档）、USER_MANUAL.md（操作手册）
+licenses/           # 上游与本轮复用开源组件 LICENSE 原文
+dist/               # 可直接部署的生产构建产物（当前为 external 零 Mock 构建，已同步 VM public/）
+deliverables/       # 课程交付文档与演示成果（报告、原型、接口文档、操作手册、答辩 PPT、演示视频）
 ```
 
-**本轮约定不包含的交付项**（用户已确认）：≥3000 字课程设计报告正文、Axure/Figma 原型源文件、3–5 分钟演示视频录制、答辩 PPT。
+## 8. 课程设计交付物清单（`deliverables/`）
+
+| 任务书交付要求 | 对应文件位置 | 说明 |
+|---|---|---|
+| 代码成果与 `dist/` | 仓库源码、`vm-gazebo/`、`server/`、`dist/` | Vue3 + TypeScript 完整工程，含打包产物与 Git 提交记录 |
+| 课程设计报告（≥3000 字） | `deliverables/课程设计报告-无人车实时监控与任务控制前端系统.docx`（附同名 `.pdf`） | 8 节齐全、封面个人信息下划线留空、4 人小组分工表、真实测试数据与零 Mock 截图 |
+| 原型设计图 | `deliverables/prototype/`（Figma 插件包、`.drawio`、交互 `index.html`、SVG）与 `deliverables/原型设计图集.docx/.pdf` | Figma 插件运行一次可生成原生可编辑画板与跳转连线并另存为 `.fig`（4 步指引见插件目录 README）；其余格式可直接打开 |
+| 接口文档 | `docs/API.md` 与 `deliverables/接口文档.docx/.pdf` | 按 VM 真实后端逐接口给地址/方法/参数/返回值/示例，附 Mock 专属接口附录，有路由覆盖单测防漂移 |
+| 操作手册 | `docs/USER_MANUAL.md` 与 `deliverables/操作手册.docx/.pdf` | 分步操作、模板实测耗时、6 工况恢复时间与 18 条 FAQ |
+| 项目运行演示视频（3–5 分钟） | `deliverables/无人车系统运行演示.mp4` | 按登录权限 → 实时监控感知地图 → 手动与 AI 任务 → 告警触发与历史回放四段录制，含中文语音旁白与字幕 |
+| 答辩 PPT | `deliverables/答辩PPT-无人车实时监控与任务控制前端系统.pptx` | 含需求分析、技术架构、功能实现、测试结果与创新点/展望 |
+| 部署与使用说明 | 本 `README.md`、`deliverables/README.md` | 环境依赖、双模式启动与交付物索引 |

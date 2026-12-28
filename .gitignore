@@ -7,3 +7,5 @@ playwright-report/
 *.log
 __pycache__/
 *.pyc
+# 演示视频体积较大，保留在本地交付目录磁盘文件，不纳入 Git 版本库
+deliverables/*.mp4

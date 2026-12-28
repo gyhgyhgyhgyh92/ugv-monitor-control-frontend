@@ -13,10 +13,12 @@ import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import PoseArray, PoseStamped, Twist
 from nav_msgs.msg import Odometry
-from sensor_msgs.msg import BatteryState, LaserScan, RegionOfInterest
+from sensor_msgs.msg import BatteryState, Imu, LaserScan, NavSatFix, RegionOfInterest
 from std_msgs.msg import Bool, Int32MultiArray, String
 from slam_toolbox.srv import SaveMap as SlamSaveMap
 from follow_logic import pick_target, compute_follow_twist
+from geo_pose import gps_to_world_base, gnss_fresh
+from task_chain_logic import is_charge_step_done
 
 
 def yaw_from_quat(q):
@@ -41,6 +43,18 @@ class MissionRunnerNode(Node):
     def __init__(self):
         super().__init__('mission_runner_node')
         self.x, self.y, self.theta = 0.0, 0.0, 0.0
+        try:
+            layout_path = os.environ.get('UGV_LAYOUT_JSON', os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'world_layout.json'))
+            with open(layout_path, 'r', encoding='utf-8') as f:
+                sp = json.load(f).get('startPose', {})
+            self.x, self.y, self.theta = float(sp.get('x', 0.0)), float(sp.get('y', 0.0)), float(sp.get('yaw', 0.0))
+        except Exception:
+            pass
+        self.odom_pose = None
+        self.gps_lat, self.gps_lng, self.gps_mono = None, None, None
+        self.imu_yaw, self.imu_mono = None, None
+        self._fused_valid = False
+        self._charge_active = False
         self.vx, self.wz = 0.0, 0.0
         self.scan = None
         self.battery_pct = None
@@ -75,6 +89,9 @@ class MissionRunnerNode(Node):
         self._nav_anchor = None
         self._unstuck_until = 0.0
         self._unstuck_dir = 1.0
+        self._avoid_hold_until = 0.0
+        self._avoid_hold_dir = 1.0
+        self._avoid_target = None
         self._save_map_inflight = False
         self._save_map_target_path = ''
 
@@ -85,8 +102,11 @@ class MissionRunnerNode(Node):
         self.pub_insp = self.create_publisher(String, '/inspection_status', 10)
         self.pub_mapst = self.create_publisher(String, '/map_convert_status', 10)
         self.pub_snap = self.create_publisher(String, '/snapshot/request', 10)
+        self.pub_charge = self.create_publisher(Bool, '/vehicle/charge_cmd', 10)
 
         self.create_subscription(Odometry, '/odom', self.on_odom, 10)
+        self.create_subscription(NavSatFix, '/gps/fix', self.on_gps, 10)
+        self.create_subscription(Imu, '/imu/data', self.on_imu, 10)
         self.create_subscription(LaserScan, '/scan', self.on_scan, 10)
         self.create_subscription(BatteryState, '/battery_state', self.on_batt, 10)
         self.create_subscription(Bool, '/safety_status', self.on_estop, 10)
@@ -137,10 +157,45 @@ class MissionRunnerNode(Node):
 
     def on_odom(self, msg: Odometry):
         p = msg.pose.pose.position
-        self.x, self.y = float(p.x), float(p.y)
-        self.theta = yaw_from_quat(msg.pose.pose.orientation)
+        ox, oy = float(p.x), float(p.y)
+        ot = yaw_from_quat(msg.pose.pose.orientation)
+        self.odom_pose = (ox, oy, ot)
         self.vx = float(msg.twist.twist.linear.x)
         self.wz = float(msg.twist.twist.angular.z)
+        if not self._fused_valid:
+            self.x, self.y, self.theta = ox, oy, ot
+
+    def on_gps(self, msg: NavSatFix):
+        if math.isfinite(float(msg.latitude)) and math.isfinite(float(msg.longitude)):
+            self.gps_lat, self.gps_lng = float(msg.latitude), float(msg.longitude)
+            self.gps_mono = time.monotonic()
+
+    def on_imu(self, msg: Imu):
+        self.imu_yaw = yaw_from_quat(msg.orientation)
+        self.imu_mono = time.monotonic()
+
+    def _update_pose(self):
+        # 轮式里程计因球轮打滑会累计漂移；新鲜 GNSS+IMU 有效时以场地世界系平滑收敛定位，
+        # 短暂过期（如 SIGSTOP 恢复瞬间）保持上一帧融合位置，避免跳回漂移 odom 引发速度突跳。
+        now = time.monotonic()
+        if gnss_fresh(now, self.gps_mono, self.imu_mono):
+            tx, ty = gps_to_world_base(self.gps_lat, self.gps_lng, self.imu_yaw)
+            tt = self.imu_yaw
+            if not self._fused_valid:
+                self.x, self.y, self.theta = tx, ty, tt
+                self._fused_valid = True
+            else:
+                self.x += 0.4 * (tx - self.x)
+                self.y += 0.4 * (ty - self.y)
+                self.theta = norm_angle(self.theta + 0.5 * norm_angle(tt - self.theta))
+
+    def _set_charging(self, on):
+        val = bool(on)
+        if val != self._charge_active:
+            m = Bool()
+            m.data = val
+            self.pub_charge.publish(m)
+        self._charge_active = val
 
     def on_scan(self, msg: LaserScan):
         self.scan = msg
@@ -152,6 +207,7 @@ class MissionRunnerNode(Node):
     def on_estop(self, msg: Bool):
         self.estop_active = bool(msg.data)
         if self.estop_active:
+            self._set_charging(False)
             self.follow_running = False
             if self.task_status in ('running', 'paused'):
                 self.task_status = 'stopped'
@@ -173,6 +229,7 @@ class MissionRunnerNode(Node):
             self.loc_lost_until = time.monotonic() + 10.0
         if cond == 'normal':
             self.loc_lost_until = 0.0
+            self._set_charging(False)
             if self.task_status in ('running', 'paused'):
                 self.task_status = 'stopped'
                 self.task_reason = '收到恢复正常工况指令，任务停止'
@@ -195,12 +252,13 @@ class MissionRunnerNode(Node):
         return best
 
     def drive_toward(self, tx, ty, max_lin=0.8, tol=0.28):
-        """返回 True 表示到达目标点（在 /odom 坐标系下）。避障与停滞脱困均只发速度指令，绝不直接改位置。"""
+        """返回 True 表示到达目标点（场地世界坐标系，GNSS+IMU 融合优先）。避障与脱困均只发速度指令，绝不直接改位置。"""
         dx, dy = tx - self.x, ty - self.y
         dist = math.hypot(dx, dy)
         now = time.monotonic()
         if dist <= tol:
             self._nav_anchor = None
+            self._avoid_hold_until = 0.0
             return True
         if now < self._unstuck_until:
             self._auto_twist(-0.25, self._unstuck_dir * 0.6)
@@ -208,6 +266,7 @@ class MissionRunnerNode(Node):
         target_key = (round(tx, 3), round(ty, 3))
         if self._nav_anchor is None or self._nav_anchor[3] != target_key:
             self._nav_anchor = (self.x, self.y, now, target_key)
+            self._avoid_hold_until = 0.0
         front_d = self.sector_min(-0.45, 0.45)
         left_d = self.sector_min(0.4, 1.3)
         right_d = self.sector_min(-1.3, -0.4)
@@ -220,15 +279,17 @@ class MissionRunnerNode(Node):
             if now < self._unstuck_until:
                 self._auto_twist(-0.25, self._unstuck_dir * 0.6)
                 return False
+        if front_d < 1.15 and now >= self._avoid_hold_until:
+            self._avoid_hold_dir = 1.0 if left_d >= right_d else -1.0
+            self._avoid_hold_until = now + 1.0
+        if now < self._avoid_hold_until and front_d < 1.45:
+            # 带迟滞的绕行承诺 + 缓行贴边：避免每拍重选方向导致的箱角振荡局部极小
+            self._auto_twist(0.35, self._avoid_hold_dir * 0.85)
+            return False
         target_yaw = math.atan2(dy, dx)
         err = norm_angle(target_yaw - self.theta)
         ang = clamp(1.8 * err, -1.1, 1.1)
         lin = max_lin * max(0.0, math.cos(err))
-        if front_d < 1.1:
-            # 反应式避障：减速并朝空旷侧绕行
-            lin = min(lin, 0.22)
-            avoid_dir = 1.0 if left_d >= right_d else -1.0
-            ang = avoid_dir * 1.0
         return_lin = 0.0 if abs(err) > 1.4 and front_d < 0.8 else lin
         self._auto_twist(return_lin, ang)
         return False
@@ -248,15 +309,19 @@ class MissionRunnerNode(Node):
         if 'cmd' in p:
             cmd = str(p.get('cmd'))
             if cmd == 'pause' and self.task_status == 'running':
+                self._set_charging(False)
                 self.task_status = 'paused'
             elif cmd == 'resume' and self.task_status == 'paused' and not self.estop_active:
                 self.task_status = 'running'
                 self.step_start = time.monotonic()  # 简化：剩余计时按当前步骤重新开始计时窗口
             elif cmd == 'stop' and self.task_status in ('running', 'paused', 'idle', 'completed', 'error'):
+                self._set_charging(False)
                 self.task_status = 'stopped'
             return
         steps = p.get('steps')
         if isinstance(steps, list) and steps and not self.estop_active:
+            self._set_charging(False)
+            self._avoid_target = None
             self.steps = steps
             self.step_idx = 0
             self.step_start = time.monotonic()
@@ -403,7 +468,9 @@ class MissionRunnerNode(Node):
         self.pub_mapst.publish(m)
 
     def on_control_tick(self):
+        self._update_pose()
         if self.estop_active:
+            self._set_charging(False)
             self._auto_twist(0.0, 0.0)
             return
 
@@ -433,6 +500,7 @@ class MissionRunnerNode(Node):
 
     def _step_task(self):
         if self.step_idx >= len(self.steps):
+            self._set_charging(False)
             self.task_status = 'completed'
             self.task_note = '任务链全部步骤真实执行完成'
             self._auto_twist(0.0, 0.0)
@@ -442,12 +510,15 @@ class MissionRunnerNode(Node):
         prm = s.get('params') or {}
         elapsed = time.monotonic() - self.step_start
         done = False
+        if stype != 'charge' and self._charge_active:
+            self._set_charging(False)
 
         if stype == 'nav':
             tx, ty = self._target_xy(prm)
             done = self.drive_toward(tx, ty, max_lin=0.85)
             self.task_note = f'前往目标点 ({tx:.1f}, {ty:.1f})（距当前 {math.hypot(tx-self.x, ty-self.y):.2f}m）'
             if elapsed > 45.0 and not done:
+                self._set_charging(False)
                 self.task_status = 'error'
                 self.task_reason = f'导航步骤超时未完成（剩余距离 {math.hypot(tx-self.x, ty-self.y):.2f}m），请检查场地障碍或路径'
         elif stype == 'wait':
@@ -456,15 +527,22 @@ class MissionRunnerNode(Node):
             self.task_note = f'原地等待保持（{min(elapsed, dur):.1f}s / {dur:.0f}s）'
             done = elapsed >= dur
         elif stype == 'avoid':
-            # 沿偏移方向真实行驶避障段
-            tx = self.x + math.cos(self.theta) * 2.0 - math.sin(self.theta) * float(prm.get('offset', 2))
-            ty = self.y + math.sin(self.theta) * 2.0 + math.cos(self.theta) * float(prm.get('offset', 2))
-            done = self.drive_toward(tx, ty, max_lin=0.75, tol=0.35) or elapsed >= 7.0
-            self.task_note = '避障绕行段执行中（实时雷达避障）'
+            # 进入避障步骤时锁定一次相对目标，避免随小车移动每拍重算导致绕圈漂移与终点不可预测
+            if self._avoid_target is None:
+                off = float(prm.get('offset', 2) or 2)
+                self._avoid_target = (
+                    self.x + math.cos(self.theta) * 2.0 - math.sin(self.theta) * off,
+                    self.y + math.sin(self.theta) * 2.0 + math.cos(self.theta) * off,
+                )
+            atx, aty = self._avoid_target
+            done = self.drive_toward(atx, aty, max_lin=0.75, tol=0.35) or elapsed >= 7.0
+            self.task_note = f'避障绕行段执行中（目标 ({atx:.1f}, {aty:.1f})，实时雷达避障）'
         elif stype == 'charge':
+            self._set_charging(True)
             self._auto_twist(0.0, 0.0)
-            self.task_note = f'补能工位对接保持（{min(elapsed, 3.0):.1f}s / 3s）'
-            done = elapsed >= 3.0
+            soc_txt = f'{self.battery_pct:.1f}%' if self.battery_pct is not None else '未知'
+            self.task_note = f'补能工位真实充电对接中（当前电量 {soc_txt}，保持 {min(elapsed, 18.0):.1f}s）'
+            done = is_charge_step_done(elapsed, self.battery_pct)
         elif stype == 'photo':
             if getattr(self, '_photo_fired_idx', -1) != self.step_idx:
                 self._photo_fired_idx = self.step_idx
@@ -475,12 +553,14 @@ class MissionRunnerNode(Node):
         else:
             # park / robot 等其他步骤：减速停稳保持
             self._auto_twist(0.0, 0.0)
-            dur = 2.0 if stype == 'park' else 2.5
+            dur = float(prm.get('duration', 2.0 if stype == 'park' else 2.5) or 2.0)
             self.task_note = f'执行 {stype} 步骤动作（{min(elapsed, dur):.1f}s / {dur:.1f}s）'
             done = elapsed >= dur
 
         self._last_photo_stamp = self.step_start
         if done and self.task_status == 'running':
+            self._set_charging(False)
+            self._avoid_target = None
             self.step_idx += 1
             self.step_start = time.monotonic()
             if self.step_idx >= len(self.steps):
@@ -594,6 +674,10 @@ def main(args=None):
     except KeyboardInterrupt:
         pass
     finally:
+        try:
+            node._set_charging(False)
+        except Exception:
+            pass
         node._auto_twist(0.0, 0.0)
         node.destroy_node()
         if rclpy.ok():

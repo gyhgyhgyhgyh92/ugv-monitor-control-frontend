@@ -1,0 +1,622 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" font-family="Microsoft YaHei, PingFang SC, Noto Sans SC, sans-serif">
+<rect width="1440" height="810" fill="#F1F5F9"/>
+<g id="g_0_block">
+<rect x="0" y="0" width="1440" height="810" rx="6" fill="#F1F5F9" />
+</g>
+<g id="g_1_block">
+<rect x="0" y="0" width="208" height="810" rx="6" fill="#0F172A" />
+</g>
+<g id="g_2_UGV">
+<rect x="20" y="16" width="38" height="30" rx="5" fill="#2563EB" />
+<text x="39" y="35.2" text-anchor="middle" font-size="12" fill="#FFFFFF" font-weight="700">
+<tspan x="39" >UGV</tspan>
+</text>
+</g>
+<g id="g_3_无人车监控控制">
+<rect x="66" y="20" width="138" height="24" rx="0" fill="none" />
+<text x="75" y="37.6" text-anchor="start" font-size="16" fill="#FFFFFF" font-weight="700">
+<tspan x="75" >无人车监控控制</tspan>
+</text>
+</g>
+<g id="g_4_实时监控">
+<rect x="12" y="72" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="97.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >实时监控</tspan>
+</text>
+</g>
+<g id="g_5_感知与视频">
+<rect x="12" y="124" width="184" height="42" rx="6" fill="#2563EB" />
+<text x="21" y="149.9" text-anchor="start" font-size="14" fill="#FFFFFF" font-weight="700">
+<tspan x="21" >感知与视频</tspan>
+</text>
+</g>
+<g id="g_6_任务与手动控制">
+<rect x="12" y="176" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="201.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >任务与手动控制</tspan>
+</text>
+</g>
+<g id="g_7_告警与日志">
+<rect x="12" y="228" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="253.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >告警与日志</tspan>
+</text>
+</g>
+<g id="g_8_历史与回放">
+<rect x="12" y="280" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="305.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >历史与回放</tspan>
+</text>
+</g>
+<g id="g_9_用户与权限">
+<rect x="12" y="332" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="357.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >用户与权限</tspan>
+</text>
+</g>
+<g id="g_10_block">
+<rect x="208" y="0" width="1232" height="58" rx="6" fill="#FFFFFF" />
+</g>
+<g id="g_11_block">
+<rect x="208" y="58" width="1232" height="1" rx="6" fill="#E2E8F0" />
+</g>
+<g id="g_12_感知与视频">
+<rect x="234" y="17" width="240" height="26" rx="0" fill="none" />
+<text x="243" y="36.0" text-anchor="start" font-size="17" fill="#1E293B" font-weight="700">
+<tspan x="243" >感知与视频</tspan>
+</text>
+</g>
+<g id="g_13_在线">
+<rect x="488" y="16" width="48" height="24" rx="12" fill="#DCFCE7" />
+<text x="512" y="31.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="512" >在线</tspan>
+</text>
+</g>
+<g id="g_14_16_ms">
+<rect x="544" y="18" width="54" height="22" rx="0" fill="none" />
+<text x="553" y="33.2" text-anchor="start" font-size="12" fill="#64748B">
+<tspan x="553" >16 ms</tspan>
+</text>
+</g>
+<g id="g_15_移动端画板">
+<rect x="880" y="14" width="112" height="30" rx="5" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1"/>
+<text x="936" y="33.2" text-anchor="middle" font-size="12" fill="#64748B">
+<tspan x="936" >移动端画板</tspan>
+</text>
+</g>
+<g id="g_16_自动重连__">
+<rect x="1008" y="16" width="100" height="28" rx="6" fill="#DBEAFE" />
+<text x="1058" y="33.9" text-anchor="middle" font-size="11" fill="#2563EB">
+<tspan x="1058" >自动重连 ●</tspan>
+</text>
+</g>
+<g id="g_17_急停">
+<rect x="1120" y="12" width="82" height="34" rx="5" fill="#EF4444" stroke="#EF4444" stroke-width="1"/>
+<text x="1161" y="33.2" text-anchor="middle" font-size="12" fill="#FFFFFF" font-weight="700">
+<tspan x="1161" >急停</tspan>
+</text>
+</g>
+<g id="g_18_管理员_admin">
+<rect x="1214" y="18" width="106" height="24" rx="0" fill="none" />
+<text x="1267" y="34.2" text-anchor="middle" font-size="12" fill="#1E293B" font-weight="700">
+<tspan x="1267" >管理员 admin</tspan>
+</text>
+</g>
+<g id="g_19_退出登录">
+<rect x="1324" y="14" width="98" height="30" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1373" y="33.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="1373" >退出登录</tspan>
+</text>
+</g>
+<g id="g_20_block">
+<rect x="228" y="76" width="360" height="268" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_21_点云渲染参数">
+<rect x="246" y="88" width="260" height="24" rx="0" fill="none" />
+<text x="255" y="105.3" text-anchor="start" font-size="15" fill="#1E293B" font-weight="700">
+<tspan x="255" >点云渲染参数</tspan>
+</text>
+</g>
+<g id="g_22_点大小">
+<rect x="246" y="124" width="120" height="20" rx="0" fill="none" />
+<text x="255" y="138.2" text-anchor="start" font-size="12" fill="#64748B">
+<tspan x="255" >点大小</tspan>
+</text>
+</g>
+<g id="g_23_block">
+<rect x="330" y="132" width="200" height="4" rx="6" fill="#2563EB" />
+</g>
+<g id="g_24_point"><circle cx="460" cy="134" r="7" fill="#2563EB" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_25_最大点数_5000">
+<rect x="246" y="158" width="120" height="20" rx="0" fill="none" />
+<text x="255" y="172.2" text-anchor="start" font-size="12" fill="#64748B">
+<tspan x="255" >最大点数 5000</tspan>
+</text>
+</g>
+<g id="g_26_block">
+<rect x="366" y="166" width="164" height="4" rx="6" fill="#2563EB" />
+</g>
+<g id="g_27_point"><circle cx="500" cy="168" r="7" fill="#2563EB" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_28_稀疏">
+<rect x="246" y="200" width="90" height="28" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="291" y="218.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="291" >稀疏</tspan>
+</text>
+</g>
+<g id="g_29_标准">
+<rect x="346" y="200" width="90" height="28" rx="5" fill="#2563EB" stroke="#2563EB" stroke-width="1"/>
+<text x="391" y="218.2" text-anchor="middle" font-size="12" fill="#FFFFFF">
+<tspan x="391" >标准</tspan>
+</text>
+</g>
+<g id="g_30_高密度">
+<rect x="446" y="200" width="90" height="28" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="491" y="218.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="491" >高密度</tspan>
+</text>
+</g>
+<g id="g_31_block">
+<rect x="606" y="76" width="480" height="268" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_32_点云_ECharts_散点可">
+<rect x="624" y="88" width="440" height="24" rx="0" fill="none" />
+<text x="633" y="104.9" text-anchor="start" font-size="14" fill="#1E293B" font-weight="700">
+<tspan x="633" >点云 ECharts 散点可视化（当前 264 点）</tspan>
+</text>
+</g>
+<g id="g_33_block">
+<rect x="626" y="122" width="440" height="200" rx="4" fill="#0B1224" />
+</g>
+<g id="g_34_point"><circle cx="894" cy="222" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_35_point"><circle cx="767.0238428591651" cy="257.3382243549032" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_36_point"><circle cx="860.228278363867" cy="141.17709272331953" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_37_point"><circle cx="905.6072067126073" cy="259.67571109346153" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_38_point"><circle cx="691.4928419366644" cy="208.97564480339966" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_39_point"><circle cx="920.0221290308342" cy="198.80030363445462" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_40_point"><circle cx="808.6084374063807" cy="291.4062210177721" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_41_point"><circle cx="809.3965908046844" cy="188.20126802475306" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_42_point"><circle cx="975.6105011950149" cy="244.52481065245436" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_43_point"><circle cx="782.6349849341709" cy="235.06568089703867" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_44_point"><circle cx="899.1330772316518" cy="165.23005230259258" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_45_point"><circle cx="864.3151034562584" cy="249.44411541766783" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_46_point"><circle cx="742.8796465229573" cy="193.63791908961892" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_47_point"><circle cx="894.3059637589312" cy="216.5127794895637" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_48_point"><circle cx="784.631825489869" cy="265.79743832806525" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_49_point"><circle cx="822.0053296223539" cy="140.93964723172982" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_50_point"><circle cx="922.8293883926146" cy="252.59187802109588" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_51_point"><circle cx="687.8636476974817" cy="226.45346873884327" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_52_point"><circle cx="908.4058190375835" cy="190.65684441209743" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_53_point"><circle cx="841.8480483396542" cy="294.5117556992494" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_54_point"><circle cx="793.5695692978971" cy="192.5433396929377" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_55_point"><circle cx="984.3040809254371" cy="229.6867666747996" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_56_point"><circle cx="789.0765272488967" cy="242.1937908858323" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_57_point"><circle cx="871.6368484146483" cy="160.06847889967855" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_58_point"><circle cx="877.4399281973039" cy="247.36954363022127" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_59_point"><circle cx="730.8318193638399" cy="205.56690958869453" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_60_point"><circle cx="891.9265820886233" cy="210.9670978100146" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_61_point"><circle cx="806.0415717344127" cy="272.1710312020874" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_62_point"><circle cx="784.315657798125" cy="144.98240244598264" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_63_point"><circle cx="936.5020720859354" cy="243.637614587144" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_64_point"><circle cx="692.5277120921983" cy="244.05234065045752" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_65_point"><circle cx="893.012161123602" cy="183.90226735222416" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_66_point"><circle cx="876.0302037440246" cy="293.84358615549337" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_67_point"><circle cx="779.9298236766748" cy="198.65444090437185" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_68_point"><circle cx="985.863366100406" cy="214.095900095915" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_69_point"><circle cx="798.9155566958804" cy="248.55445748035203" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_70_point"><circle cx="842.0910843748534" cy="158.06839355619874" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_71_point"><circle cx="889.5458090873475" cy="243.788155250911" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_72_point"><circle cx="724.5893486814701" cy="218.69312013820576" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_73_point"><circle cx="886.8298129342581" cy="205.67954859730696" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_74_point"><circle cx="830.2132522262801" cy="276.05488854306844" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_75_point"><circle cx="749.1681560722471" cy="153.17260638429508" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_76_point"><circle cx="945.7722161514585" cy="233.2364772122757" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_77_point"><circle cx="705.4050968343404" cy="260.8401171934357" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_78_point"><circle cx="874.5431957016045" cy="178.95309859025892" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_79_point"><circle cx="909.3569769182078" cy="289.3560130675405" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_80_point"><circle cx="769.3113732329397" cy="206.27032674821834" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_81_point"><circle cx="980.0411152499898" cy="198.56580136023913" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_82_point"><circle cx="811.7607842039254" cy="253.76105002259013" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_83_point"><circle cx="812.0234225204924" cy="159.41473522314877" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_84_point"><circle cx="899.8996429426062" cy="238.82283666577402" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_85_point"><circle cx="724.6414404412749" cy="232.34534295291164" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_86_point"><circle cx="879.1421533687301" cy="200.96982593317878" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_87_point"><circle cx="855.9276005627513" cy="277.16812170862363" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_88_point"><circle cx="718.4743664307017" cy="165.15437945276514" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_89_point"><circle cx="949.9998139655825" cy="221.90410350307386" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_90_point"><circle cx="725.9765890256272" cy="275.90925863240994" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_91_point"><circle cx="853.8938984083542" cy="176.14118213608586" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_92_point"><circle cx="940.0379456340996" cy="281.20631761552204" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_93_point"><circle cx="762.4128266709209" cy="215.03327780810716" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_94_point"><circle cx="966.9796105011209" cy="183.9252392998357" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_95_point"><circle cx="827.035394382997" cy="257.4750763280912" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_96_point"><circle cx="783.0266069001875" cy="164.11727968712813" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_97_point"><circle cx="907.8326069160613" cy="232.6815769121052" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_98_point"><circle cx="731.1509711236412" cy="245.80648021392116" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_99_point"><circle cx="869.1493152863918" cy="197.14175785612662" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_100_point"><circle cx="881.8473425396289" cy="275.37180642957645" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_101_point"><circle cx="693.9446892610463" cy="180.36355430237896" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_102_point"><circle cx="948.7994443565647" cy="210.2227199725225" r="2.5" fill="#22D3EE" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_103_point"><circle cx="753.3028246257068" cy="288.42583065870286" r="2.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_104_block">
+<rect x="1104" y="76" width="316" height="268" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_105_2D_障碍物实时标注">
+<rect x="1122" y="88" width="280" height="24" rx="0" fill="none" />
+<text x="1131" y="105.3" text-anchor="start" font-size="15" fill="#1E293B" font-weight="700">
+<tspan x="1131" >2D 障碍物实时标注</tspan>
+</text>
+</g>
+<g id="g_106_障碍物__1__距离_0_8">
+<rect x="1122" y="126" width="280" height="24" rx="0" fill="none" />
+<text x="1131" y="142.2" text-anchor="start" font-size="12" fill="#EF4444">
+<tspan x="1131" >障碍物 #1  距离 0.85 m  角度 -30°</tspan>
+</text>
+</g>
+<g id="g_107_障碍物__2__距离_2_2">
+<rect x="1122" y="168" width="280" height="24" rx="0" fill="none" />
+<text x="1131" y="184.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="1131" >障碍物 #2  距离 2.25 m  角度 18°</tspan>
+</text>
+</g>
+<g id="g_108_障碍物__3__距离_3_6">
+<rect x="1122" y="210" width="280" height="24" rx="0" fill="none" />
+<text x="1131" y="226.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="1131" >障碍物 #3  距离 3.65 m  角度 66°</tspan>
+</text>
+</g>
+<g id="g_109_障碍物__4__距离_5_0">
+<rect x="1122" y="252" width="280" height="24" rx="0" fill="none" />
+<text x="1131" y="268.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="1131" >障碍物 #4  距离 5.05 m  角度 114°</tspan>
+</text>
+</g>
+<g id="g_110_数据全部来自真实__scan">
+<rect x="1122" y="306" width="280" height="22" rx="0" fill="none" />
+<text x="1131" y="320.9" text-anchor="start" font-size="11" fill="#64748B">
+<tspan x="1131" >数据全部来自真实 /scan 极坐标变换</tspan>
+</text>
+</g>
+<g id="g_111_block">
+<rect x="228" y="356" width="1192" height="210" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_112_多路摄像头实时监控_MJPE">
+<rect x="246" y="366" width="500" height="24" rx="0" fill="none" />
+<text x="255" y="383.3" text-anchor="start" font-size="15" fill="#1E293B" font-weight="700">
+<tspan x="255" >多路摄像头实时监控（MJPEG / 物理相机）</tspan>
+</text>
+</g>
+<g id="g_113_前视摄像头">
+<rect x="246" y="398" width="200" height="22" rx="0" fill="none" />
+<text x="255" y="413.6" text-anchor="start" font-size="13" fill="#1E293B" font-weight="700">
+<tspan x="255" >前视摄像头</tspan>
+</text>
+</g>
+<g id="g_114_在线">
+<rect x="436" y="396" width="62" height="24" rx="12" fill="#DCFCE7" />
+<text x="467" y="411.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="467" >在线</tspan>
+</text>
+</g>
+<g id="g_115_block">
+<rect x="246" y="426" width="272" height="94" rx="4" fill="#475569" stroke="#CBD5E1" stroke-width="1"/>
+</g>
+<g id="g_116_block">
+<rect x="336" y="438" width="92" height="44" rx="3" fill="#60A5FA" />
+</g>
+<g id="g_117_block">
+<rect x="246" y="482" width="272" height="38" rx="6" fill="#334155" />
+</g>
+<g id="g_118_MJPEG_LIVE">
+<rect x="256" y="432" width="120" height="20" rx="0" fill="none" />
+<text x="265" y="445.5" text-anchor="start" font-size="10" fill="#FFFFFF" font-weight="700">
+<tspan x="265" >MJPEG LIVE</tspan>
+</text>
+</g>
+<g id="g_119_MJPEG__">
+<rect x="246" y="526" width="78" height="26" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="285" y="542.9" text-anchor="middle" font-size="11" fill="#1E293B">
+<tspan x="285" >MJPEG ▾</tspan>
+</text>
+</g>
+<g id="g_120_暂停">
+<rect x="330" y="526" width="56" height="26" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="358" y="542.9" text-anchor="middle" font-size="11" fill="#1E293B">
+<tspan x="358" >暂停</tspan>
+</text>
+</g>
+<g id="g_121_全屏">
+<rect x="392" y="526" width="56" height="26" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="420" y="542.9" text-anchor="middle" font-size="11" fill="#1E293B">
+<tspan x="420" >全屏</tspan>
+</text>
+</g>
+<g id="g_122_重试">
+<rect x="454" y="526" width="64" height="26" rx="5" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1"/>
+<text x="486" y="542.9" text-anchor="middle" font-size="11" fill="#64748B">
+<tspan x="486" >重试</tspan>
+</text>
+</g>
+<g id="g_123_后视摄像头">
+<rect x="538" y="398" width="200" height="22" rx="0" fill="none" />
+<text x="547" y="413.6" text-anchor="start" font-size="13" fill="#1E293B" font-weight="700">
+<tspan x="547" >后视摄像头</tspan>
+</text>
+</g>
+<g id="g_124_未接入">
+<rect x="728" y="396" width="62" height="24" rx="12" fill="#F1F5F9" />
+<text x="759" y="411.9" text-anchor="middle" font-size="11" fill="#64748B">
+<tspan x="759" >未接入</tspan>
+</text>
+</g>
+<g id="g_125_block">
+<rect x="538" y="426" width="272" height="94" rx="4" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="1"/>
+</g>
+<g id="g_126_后视物理相机未接入">
+<rect x="548" y="462" width="252" height="24" rx="0" fill="none" />
+<text x="674" y="478.2" text-anchor="middle" font-size="12" fill="#64748B">
+<tspan x="674" >后视物理相机未接入</tspan>
+</text>
+</g>
+<g id="g_127_MJPEG__">
+<rect x="538" y="526" width="78" height="26" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="577" y="542.9" text-anchor="middle" font-size="11" fill="#1E293B">
+<tspan x="577" >MJPEG ▾</tspan>
+</text>
+</g>
+<g id="g_128_暂停">
+<rect x="622" y="526" width="56" height="26" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="650" y="542.9" text-anchor="middle" font-size="11" fill="#1E293B">
+<tspan x="650" >暂停</tspan>
+</text>
+</g>
+<g id="g_129_全屏">
+<rect x="684" y="526" width="56" height="26" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="712" y="542.9" text-anchor="middle" font-size="11" fill="#1E293B">
+<tspan x="712" >全屏</tspan>
+</text>
+</g>
+<g id="g_130_重试">
+<rect x="746" y="526" width="64" height="26" rx="5" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1"/>
+<text x="778" y="542.9" text-anchor="middle" font-size="11" fill="#64748B">
+<tspan x="778" >重试</tspan>
+</text>
+</g>
+<g id="g_131_左视摄像头">
+<rect x="830" y="398" width="200" height="22" rx="0" fill="none" />
+<text x="839" y="413.6" text-anchor="start" font-size="13" fill="#1E293B" font-weight="700">
+<tspan x="839" >左视摄像头</tspan>
+</text>
+</g>
+<g id="g_132_未接入">
+<rect x="1020" y="396" width="62" height="24" rx="12" fill="#F1F5F9" />
+<text x="1051" y="411.9" text-anchor="middle" font-size="11" fill="#64748B">
+<tspan x="1051" >未接入</tspan>
+</text>
+</g>
+<g id="g_133_block">
+<rect x="830" y="426" width="272" height="94" rx="4" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="1"/>
+</g>
+<g id="g_134_左视物理相机未接入">
+<rect x="840" y="462" width="252" height="24" rx="0" fill="none" />
+<text x="966" y="478.2" text-anchor="middle" font-size="12" fill="#64748B">
+<tspan x="966" >左视物理相机未接入</tspan>
+</text>
+</g>
+<g id="g_135_MJPEG__">
+<rect x="830" y="526" width="78" height="26" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="869" y="542.9" text-anchor="middle" font-size="11" fill="#1E293B">
+<tspan x="869" >MJPEG ▾</tspan>
+</text>
+</g>
+<g id="g_136_暂停">
+<rect x="914" y="526" width="56" height="26" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="942" y="542.9" text-anchor="middle" font-size="11" fill="#1E293B">
+<tspan x="942" >暂停</tspan>
+</text>
+</g>
+<g id="g_137_全屏">
+<rect x="976" y="526" width="56" height="26" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1004" y="542.9" text-anchor="middle" font-size="11" fill="#1E293B">
+<tspan x="1004" >全屏</tspan>
+</text>
+</g>
+<g id="g_138_重试">
+<rect x="1038" y="526" width="64" height="26" rx="5" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1070" y="542.9" text-anchor="middle" font-size="11" fill="#64748B">
+<tspan x="1070" >重试</tspan>
+</text>
+</g>
+<g id="g_139_右视摄像头">
+<rect x="1122" y="398" width="200" height="22" rx="0" fill="none" />
+<text x="1131" y="413.6" text-anchor="start" font-size="13" fill="#1E293B" font-weight="700">
+<tspan x="1131" >右视摄像头</tspan>
+</text>
+</g>
+<g id="g_140_未接入">
+<rect x="1312" y="396" width="62" height="24" rx="12" fill="#F1F5F9" />
+<text x="1343" y="411.9" text-anchor="middle" font-size="11" fill="#64748B">
+<tspan x="1343" >未接入</tspan>
+</text>
+</g>
+<g id="g_141_block">
+<rect x="1122" y="426" width="272" height="94" rx="4" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="1"/>
+</g>
+<g id="g_142_右视物理相机未接入">
+<rect x="1132" y="462" width="252" height="24" rx="0" fill="none" />
+<text x="1258" y="478.2" text-anchor="middle" font-size="12" fill="#64748B">
+<tspan x="1258" >右视物理相机未接入</tspan>
+</text>
+</g>
+<g id="g_143_MJPEG__">
+<rect x="1122" y="526" width="78" height="26" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1161" y="542.9" text-anchor="middle" font-size="11" fill="#1E293B">
+<tspan x="1161" >MJPEG ▾</tspan>
+</text>
+</g>
+<g id="g_144_暂停">
+<rect x="1206" y="526" width="56" height="26" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1234" y="542.9" text-anchor="middle" font-size="11" fill="#1E293B">
+<tspan x="1234" >暂停</tspan>
+</text>
+</g>
+<g id="g_145_全屏">
+<rect x="1268" y="526" width="56" height="26" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1296" y="542.9" text-anchor="middle" font-size="11" fill="#1E293B">
+<tspan x="1296" >全屏</tspan>
+</text>
+</g>
+<g id="g_146_重试">
+<rect x="1330" y="526" width="64" height="26" rx="5" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1362" y="542.9" text-anchor="middle" font-size="11" fill="#64748B">
+<tspan x="1362" >重试</tspan>
+</text>
+</g>
+<g id="g_147_block">
+<rect x="228" y="580" width="388" height="212" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_148_IMU_加速度与角速度曲线">
+<rect x="246" y="592" width="340" height="22" rx="0" fill="none" />
+<text x="255" y="607.9" text-anchor="start" font-size="14" fill="#1E293B" font-weight="700">
+<tspan x="255" >IMU 加速度与角速度曲线</tspan>
+</text>
+</g>
+<g id="g_149_block">
+<rect x="246" y="624" width="352" height="140" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_150_ax__0_02___ay_">
+<rect x="262" y="644" width="320" height="100" rx="0" fill="none" />
+<text x="271" y="683.3" text-anchor="start" font-size="11" fill="#64748B">
+<tspan x="271" >ax  0.02   ay -0.01   az  9.81 m/s²</tspan>
+<tspan x="271" dy="14.5">────────────────────────</tspan>
+<tspan x="271" dy="14.5">（ECharts 实时折线 · 异常帧以上一帧有效值兜底）</tspan>
+</text>
+</g>
+<g id="g_151_block">
+<rect x="630" y="580" width="388" height="212" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_152_毫米波___超声波测距曲线_">
+<rect x="648" y="592" width="340" height="22" rx="0" fill="none" />
+<text x="657" y="607.9" text-anchor="start" font-size="14" fill="#1E293B" font-weight="700">
+<tspan x="657" >毫米波 / 超声波测距曲线（阈值标注）</tspan>
+</text>
+</g>
+<g id="g_153_block">
+<rect x="648" y="624" width="352" height="140" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_154_毫米波_4_13_m___超">
+<rect x="664" y="644" width="320" height="100" rx="0" fill="none" />
+<text x="673" y="683.3" text-anchor="start" font-size="11" fill="#64748B">
+<tspan x="673" >毫米波 4.13 m   超声波 3.86 m</tspan>
+<tspan x="673" dy="14.5">───────────（阈值 0.8m 标线）──────────</tspan>
+<tspan x="673" dy="14.5">低于阈值触发障碍物距离过近告警</tspan>
+</text>
+</g>
+<g id="g_155_block">
+<rect x="1032" y="580" width="388" height="212" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_156_环境仪表盘与阈值高亮">
+<rect x="1050" y="592" width="340" height="22" rx="0" fill="none" />
+<text x="1059" y="607.9" text-anchor="start" font-size="14" fill="#1E293B" font-weight="700">
+<tspan x="1059" >环境仪表盘与阈值高亮</tspan>
+</text>
+</g>
+<g id="g_157_24_"><circle cx="1110" cy="706" r="44" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="2"/>
+<text x="1110" y="711.6" text-anchor="middle" font-size="16" fill="#16A34A" font-weight="600">24℃</text>
+</g>
+<g id="g_158_52_"><circle cx="1226" cy="706" r="44" fill="#EFF6FF" stroke="#93C5FD" stroke-width="2"/>
+<text x="1226" y="711.6" text-anchor="middle" font-size="16" fill="#2563EB" font-weight="600">52%</text>
+</g>
+<g id="g_159_1013"><circle cx="1342" cy="706" r="44" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+<text x="1342" y="711.25" text-anchor="middle" font-size="15" fill="#1E293B" font-weight="600">1013</text>
+</g>
+<g id="g_160_温度">
+<rect x="1074" y="758" width="72" height="20" rx="0" fill="none" />
+<text x="1110" y="771.9" text-anchor="middle" font-size="11" fill="#64748B">
+<tspan x="1110" >温度</tspan>
+</text>
+</g>
+<g id="g_161_湿度">
+<rect x="1190" y="758" width="72" height="20" rx="0" fill="none" />
+<text x="1226" y="771.9" text-anchor="middle" font-size="11" fill="#64748B">
+<tspan x="1226" >湿度</tspan>
+</text>
+</g>
+<g id="g_162_气压_hPa">
+<rect x="1304" y="758" width="76" height="20" rx="0" fill="none" />
+<text x="1342" y="771.9" text-anchor="middle" font-size="11" fill="#64748B">
+<tspan x="1342" >气压 hPa</tspan>
+</text>
+</g>
+</svg>

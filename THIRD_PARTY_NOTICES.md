@@ -125,3 +125,20 @@
   - `IDMX-017/ros2_coppeliasim_diffdrive`（MIT，https://github.com/IDMX-017/ros2_coppeliasim_diffdrive）：按目标框像素尺寸做纵向距离比例闭环的思路，对应自研 `follow_logic.py` 距离估算与速度控制律。
   - `RobotWebTools/ros3djs`（BSD-3-Clause，https://github.com/RobotWebTools/ros3djs）`src/sensors/LaserScan.js`：LaserScan 极坐标 `x=r*cos(a), y=r*sin(a)` 标准公式参考（角度范围与有效性过滤由本项目现有逻辑实现），对应 `src/utils/pointCloudParser.ts` 的 `laserScanToMapPoints`。
   - 进程心跳看门狗与超时检测思想参考 `ros/diagnostics`（BSD-3-Clause，`FrequencyStatus` 频率窗口超时思想），由本项目 `server/stateStore.js` 与 `server/alarmEngine.js` 自行实现；地图快照冲突处理参考官方 `slam_toolbox` `save_map` 服务与 Nav2 独立图层思路，未引入新进程或复制源码。
+
+## 五、交付物制作管线与文档工具的第三方来源声明
+
+本节所列工具仅用于课程交付物（演示视频、DOCX/PDF、PPTX、原型）的生成与制作，**不进入前端或后端运行时依赖**：
+
+- **分章演示视频框架迁移：`wetlink/demo-video-skill`**（MIT，https://github.com/wetlink/demo-video-skill）
+  - 固定 Commit：`0f5c16b7e2d99d2c615acea1ac64a689bf9f3dc5`；许可证原文：`licenses/demo-video-skill-LICENSE.txt`（MIT, Copyright (c) 2026 wetlink）。
+  - 迁移与适配文件（文件头均保留来源、`Commit` 与 `License` 注释）：
+    - `scripts/demo-video/record.mjs` ← `templates/record.mjs`（分章独立 context 录制 webm、视觉光标 `mark("ready")` 裁切锚点；适配 `channel:'chrome'`、零 Mock RBAC 登录存储态、逐步骤真实墙钟时间戳记录与失败快速终止 + 急停兜底释放）。
+    - `scripts/demo-video/helpers.mjs` ← `templates/record.mjs` 中 `installCursor`/`__vcGlide`/`__vcRipple`（页面内 rAF 补间与点击波纹；增加按页面隔离坐标、按下态反馈、`getBoundingClientRect` 即时取值防无限动画死等、激光净空与 ROS 读取工具）。
+    - `scripts/demo-video/build.mjs` ← `templates/build.mjs`（分段 ffmpeg 编码、`adelay` 混音、`-loop 1` 透明 PNG 字幕 overlay、纯 lavfi 合成 BGM 与 `sidechaincompress` 人声闪避参数；改为逐句时间戳混音、分段内一次烧字幕与终混 `-c:v copy` 免二次压画质）。
+    - `scripts/demo-video/narration.mjs`、`scripts/demo-video/tts.mjs` ← `templates/narration.mjs`、`templates/tts.mjs` 的分镜与 TTS 结构参考（旁白文案按任务书四段全部重写，TTS 改为逐句合成 + 哈希缓存 + `atempo` 后处理与实测时长落盘）。
+- **中文语音旁白合成工具：`edge-tts` 7.4.3**（rany2/edge-tts，https://github.com/rany2/edge-tts）
+  - 上游许可证：`LGPL-3.0-only AND MIT`（包内 `LICENSE` 声明），原文：`licenses/edge-tts-LICENSE.txt`。
+  - 使用方式：仅作为开发期外部命令行工具（`python -m edge_tts` 子进程）合成中文 MP3 旁白音频，安装隔离在本地 `test-results/tools/pydeps/`（已被 `.gitignore` 忽略）；不修改其源码、不打包进应用、不新增 npm/pip 运行时依赖。
+- **离线文档与幻灯片生成工具（开发期生成工具，MIT）**：`docx`（docx-js，MIT）、`pptxgenjs`（MIT）用于离线生成课程设计报告与答辩 PPT 的 `.docx`/`.pptx` 文件；其许可证随各自 npm 包附带，不写入 `package.json` 生产依赖（安装于 `test-results/tools/docgen/`）。
+- **思路参考（未复制源码）**：车端任务链恢复与航点导航设计参考官方 `Nav2`（Apache-2.0，`nav2_behaviortree` 恢复行为树思想，本仓库自研车端 `mission_runner_node.py` 未引入完整 Nav2）；多传感器融合定位演进路线参考 `robot_localization`（BSD-3-Clause，https://github.com/cra-ros-pkg/robot_localization，本仓库当前定位采用自研 GNSS 杆臂补偿 + IMU 航向融合 `server/geoPose.js` 与 `vm-gazebo/nodes/geo_pose.py`，未引入其代码）。

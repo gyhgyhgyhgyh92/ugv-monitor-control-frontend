@@ -1,0 +1,404 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" font-family="Microsoft YaHei, PingFang SC, Noto Sans SC, sans-serif">
+<rect width="1440" height="810" fill="#F1F5F9"/>
+<g id="g_0_block">
+<rect x="0" y="0" width="1440" height="810" rx="6" fill="#F1F5F9" />
+</g>
+<g id="g_1_block">
+<rect x="0" y="0" width="208" height="810" rx="6" fill="#0F172A" />
+</g>
+<g id="g_2_UGV">
+<rect x="20" y="16" width="38" height="30" rx="5" fill="#2563EB" />
+<text x="39" y="35.2" text-anchor="middle" font-size="12" fill="#FFFFFF" font-weight="700">
+<tspan x="39" >UGV</tspan>
+</text>
+</g>
+<g id="g_3_无人车监控控制">
+<rect x="66" y="20" width="138" height="24" rx="0" fill="none" />
+<text x="75" y="37.6" text-anchor="start" font-size="16" fill="#FFFFFF" font-weight="700">
+<tspan x="75" >无人车监控控制</tspan>
+</text>
+</g>
+<g id="g_4_实时监控">
+<rect x="12" y="72" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="97.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >实时监控</tspan>
+</text>
+</g>
+<g id="g_5_感知与视频">
+<rect x="12" y="124" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="149.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >感知与视频</tspan>
+</text>
+</g>
+<g id="g_6_任务与手动控制">
+<rect x="12" y="176" width="184" height="42" rx="6" fill="#2563EB" />
+<text x="21" y="201.9" text-anchor="start" font-size="14" fill="#FFFFFF" font-weight="700">
+<tspan x="21" >任务与手动控制</tspan>
+</text>
+</g>
+<g id="g_7_告警与日志">
+<rect x="12" y="228" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="253.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >告警与日志</tspan>
+</text>
+</g>
+<g id="g_8_历史与回放">
+<rect x="12" y="280" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="305.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >历史与回放</tspan>
+</text>
+</g>
+<g id="g_9_用户与权限">
+<rect x="12" y="332" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="357.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >用户与权限</tspan>
+</text>
+</g>
+<g id="g_10_block">
+<rect x="208" y="0" width="1232" height="58" rx="6" fill="#FFFFFF" />
+</g>
+<g id="g_11_block">
+<rect x="208" y="58" width="1232" height="1" rx="6" fill="#E2E8F0" />
+</g>
+<g id="g_12_任务与手动控制">
+<rect x="234" y="17" width="240" height="26" rx="0" fill="none" />
+<text x="243" y="36.0" text-anchor="start" font-size="17" fill="#1E293B" font-weight="700">
+<tspan x="243" >任务与手动控制</tspan>
+</text>
+</g>
+<g id="g_13_在线">
+<rect x="488" y="16" width="48" height="24" rx="12" fill="#DCFCE7" />
+<text x="512" y="31.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="512" >在线</tspan>
+</text>
+</g>
+<g id="g_14_16_ms">
+<rect x="544" y="18" width="54" height="22" rx="0" fill="none" />
+<text x="553" y="33.2" text-anchor="start" font-size="12" fill="#64748B">
+<tspan x="553" >16 ms</tspan>
+</text>
+</g>
+<g id="g_15_移动端画板">
+<rect x="880" y="14" width="112" height="30" rx="5" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1"/>
+<text x="936" y="33.2" text-anchor="middle" font-size="12" fill="#64748B">
+<tspan x="936" >移动端画板</tspan>
+</text>
+</g>
+<g id="g_16_自动重连__">
+<rect x="1008" y="16" width="100" height="28" rx="6" fill="#DBEAFE" />
+<text x="1058" y="33.9" text-anchor="middle" font-size="11" fill="#2563EB">
+<tspan x="1058" >自动重连 ●</tspan>
+</text>
+</g>
+<g id="g_17_急停">
+<rect x="1120" y="12" width="82" height="34" rx="5" fill="#EF4444" stroke="#EF4444" stroke-width="1"/>
+<text x="1161" y="33.2" text-anchor="middle" font-size="12" fill="#FFFFFF" font-weight="700">
+<tspan x="1161" >急停</tspan>
+</text>
+</g>
+<g id="g_18_管理员_admin">
+<rect x="1214" y="18" width="106" height="24" rx="0" fill="none" />
+<text x="1267" y="34.2" text-anchor="middle" font-size="12" fill="#1E293B" font-weight="700">
+<tspan x="1267" >管理员 admin</tspan>
+</text>
+</g>
+<g id="g_19_退出登录">
+<rect x="1324" y="14" width="98" height="30" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1373" y="33.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="1373" >退出登录</tspan>
+</text>
+</g>
+<g id="g_20_block">
+<rect x="228" y="76" width="1192" height="286" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_21_手动控制与安全急停">
+<rect x="246" y="88" width="300" height="24" rx="0" fill="none" />
+<text x="255" y="105.3" text-anchor="start" font-size="15" fill="#1E293B" font-weight="700">
+<tspan x="255" >手动控制与安全急停</tspan>
+</text>
+</g>
+<g id="g_22_可操作">
+<rect x="1326" y="88" width="68" height="24" rx="12" fill="#DCFCE7" />
+<text x="1360" y="103.8" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="1360" >可操作</tspan>
+</text>
+</g>
+<g id="g_23_当前角色_admin">
+<rect x="1190" y="90" width="128" height="22" rx="0" fill="none" />
+<text x="1309" y="104.8" text-anchor="end" font-size="11" fill="#64748B">
+<tspan x="1309" >当前角色：admin</tspan>
+</text>
+</g>
+<g id="g_24_紧急停止_急停锁定_">
+<rect x="246" y="124" width="176" height="38" rx="5" fill="#EF4444" stroke="#EF4444" stroke-width="1"/>
+<text x="334" y="147.6" text-anchor="middle" font-size="13" fill="#FFFFFF">
+<tspan x="334" >紧急停止（急停锁定）</tspan>
+</text>
+</g>
+<g id="g_25_速度上限_5_0_km_h_">
+<rect x="246" y="176" width="360" height="22" rx="0" fill="none" />
+<text x="255" y="191.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="255" >速度上限：5.0 km/h（1.39 m/s）  ≤ 5 km/h</tspan>
+</text>
+</g>
+<g id="g_26_block">
+<rect x="246" y="208" width="320" height="6" rx="3" fill="#409EFF" />
+</g>
+<g id="g_27_当前转向角设置_20___3">
+<rect x="640" y="176" width="340" height="22" rx="0" fill="none" />
+<text x="649" y="191.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="649" >当前转向角设置 20°（-35° ~ +35°）</tspan>
+</text>
+</g>
+<g id="g_28_block">
+<rect x="640" y="208" width="280" height="6" rx="3" fill="#409EFF" />
+</g>
+<g id="g_29_目标线速度_0_000_m_s_">
+<rect x="246" y="228" width="1148" height="32" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<text x="255" y="247.8" text-anchor="start" font-size="11" fill="#1E293B">
+<tspan x="255" >目标线速度：0.000 m/s   目标速度：0.00 km/h   目标角速度：0.000 rad/s   转向角：0.0°   实际车速：0.00 km/h</tspan>
+</text>
+</g>
+<g id="g_30_point"><circle cx="340" cy="322" r="28" fill="#38BDF8" stroke="#0284C7" stroke-width="2"/>
+</g>
+<g id="g_31_point"><circle cx="340" cy="322" r="12" fill="#0F172A" stroke="#FFFFFF" stroke-width="2"/>
+</g>
+<g id="g_32_前进">
+<rect x="480" y="286" width="72" height="30" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="516" y="305.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="516" >前进</tspan>
+</text>
+</g>
+<g id="g_33_左转">
+<rect x="398" y="322" width="72" height="30" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="434" y="341.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="434" >左转</tspan>
+</text>
+</g>
+<g id="g_34_刹车">
+<rect x="480" y="322" width="72" height="30" rx="5" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+<text x="516" y="341.2" text-anchor="middle" font-size="12" fill="#EF4444">
+<tspan x="516" >刹车</tspan>
+</text>
+</g>
+<g id="g_35_右转">
+<rect x="562" y="322" width="72" height="30" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="598" y="341.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="598" >右转</tspan>
+</text>
+</g>
+<g id="g_36_后退">
+<rect x="480" y="350" width="72" height="24" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="516" y="366.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="516" >后退</tspan>
+</text>
+</g>
+<g id="g_37_虚拟摇杆_Canvas_">
+<rect x="650" y="300" width="120" height="22" rx="0" fill="none" />
+<text x="659" y="314.9" text-anchor="start" font-size="11" fill="#64748B">
+<tspan x="659" >虚拟摇杆（Canvas）</tspan>
+</text>
+</g>
+<g id="g_38_键盘控制__W_A_S_D_">
+<rect x="760" y="286" width="620" height="24" rx="0" fill="none" />
+<text x="769" y="302.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="769" >键盘控制 (W/A/S/D)  [关闭]    Space 空格：立即刹车归零</tspan>
+</text>
+</g>
+<g id="g_39_最近手动与急停日志_所有指令">
+<rect x="760" y="318" width="620" height="24" rx="0" fill="none" />
+<text x="769" y="334.2" text-anchor="start" font-size="12" fill="#64748B">
+<tspan x="769" >最近手动与急停日志：所有指令记录时间 / 类型 / 参数 / 结果到 SQLite 操作日志表</tspan>
+</text>
+</g>
+<g id="g_40_block">
+<rect x="228" y="376" width="1192" height="196" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_41_AI_路径规划与途经点调整">
+<rect x="246" y="386" width="380" height="24" rx="0" fill="none" />
+<text x="255" y="403.3" text-anchor="start" font-size="15" fill="#1E293B" font-weight="700">
+<tspan x="255" >AI 路径规划与途经点调整</tspan>
+</text>
+</g>
+<g id="g_42_A__实时栅格避障规划">
+<rect x="1264" y="386" width="138" height="24" rx="12" fill="#DBEAFE" />
+<text x="1333" y="401.9" text-anchor="middle" font-size="11" fill="#2563EB">
+<tspan x="1333" >A* 实时栅格避障规划</tspan>
+</text>
+</g>
+<g id="g_43_设置起点">
+<rect x="246" y="420" width="88" height="28" rx="5" fill="#2563EB" stroke="#2563EB" stroke-width="1"/>
+<text x="290" y="438.2" text-anchor="middle" font-size="12" fill="#FFFFFF">
+<tspan x="290" >设置起点</tspan>
+</text>
+</g>
+<g id="g_44_设置终点">
+<rect x="340" y="420" width="88" height="28" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="384" y="438.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="384" >设置终点</tspan>
+</text>
+</g>
+<g id="g_45_添加途经点">
+<rect x="434" y="420" width="96" height="28" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="482" y="438.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="482" >添加途经点</tspan>
+</text>
+</g>
+<g id="g_46_以当前车位置为起点">
+<rect x="540" y="420" width="146" height="28" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="613" y="438.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="613" >以当前车位置为起点</tspan>
+</text>
+</g>
+<g id="g_47_示例起终点自动规划">
+<rect x="694" y="420" width="146" height="28" rx="5" fill="#2563EB" stroke="#2563EB" stroke-width="1"/>
+<text x="767" y="438.2" text-anchor="middle" font-size="12" fill="#FFFFFF">
+<tspan x="767" >示例起终点自动规划</tspan>
+</text>
+</g>
+<g id="g_48_路径规划">
+<rect x="848" y="420" width="90" height="28" rx="5" fill="#DCFCE7" stroke="#BBF7D0" stroke-width="1"/>
+<text x="893" y="438.2" text-anchor="middle" font-size="12" fill="#16A34A">
+<tspan x="893" >路径规划</tspan>
+</text>
+</g>
+<g id="g_49_生成导航任务">
+<rect x="946" y="420" width="118" height="28" rx="5" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1"/>
+<text x="1005" y="438.2" text-anchor="middle" font-size="12" fill="#D97706">
+<tspan x="1005" >生成导航任务</tspan>
+</text>
+</g>
+<g id="g_50_block">
+<rect x="246" y="458" width="840" height="96" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+</g>
+<g id="g_51_block">
+<rect x="258" y="494" width="180" height="4" rx="6" fill="#7C3AED" />
+</g>
+<g id="g_52_block">
+<rect x="434" y="472" width="4" height="26" rx="6" fill="#7C3AED" />
+</g>
+<g id="g_53_block">
+<rect x="434" y="472" width="180" height="4" rx="6" fill="#7C3AED" />
+</g>
+<g id="g_54_point"><circle cx="268" cy="496" r="7" fill="#16A34A" stroke="#fff" stroke-width="2"/>
+</g>
+<g id="g_55_起点">
+<rect x="282" y="484" width="40" height="24" rx="12" fill="#DCFCE7" />
+<text x="302" y="499.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="302" >起点</tspan>
+</text>
+</g>
+<g id="g_56_point"><circle cx="606" cy="474" r="7" fill="#EF4444" stroke="#fff" stroke-width="2"/>
+</g>
+<g id="g_57_终点">
+<rect x="618" y="462" width="40" height="24" rx="12" fill="#FEE2E2" />
+<text x="638" y="477.9" text-anchor="middle" font-size="11" fill="#EF4444">
+<tspan x="638" >终点</tspan>
+</text>
+</g>
+<g id="g_58_起点_121_473690_">
+<rect x="1104" y="458" width="300" height="22" rx="0" fill="none" />
+<text x="1113" y="472.9" text-anchor="start" font-size="11" fill="#1E293B">
+<tspan x="1113" >起点：121.473690, 31.230353</tspan>
+</text>
+</g>
+<g id="g_59_终点_121_473747_">
+<rect x="1104" y="482" width="300" height="22" rx="0" fill="none" />
+<text x="1113" y="496.9" text-anchor="start" font-size="11" fill="#1E293B">
+<tspan x="1113" >终点：121.473747, 31.230422</tspan>
+</text>
+</g>
+<g id="g_60_规划成功_里程_9_5m___预">
+<rect x="1104" y="512" width="300" height="40" rx="6" fill="#DCFCE7" />
+<text x="1113" y="535.9" text-anchor="start" font-size="11" fill="#16A34A">
+<tspan x="1113" >规划成功：里程 9.5m · 预计 8s</tspan>
+</text>
+</g>
+<g id="g_61_block">
+<rect x="228" y="584" width="1192" height="210" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_62_AI_任务序列与执行状态">
+<rect x="246" y="594" width="340" height="24" rx="0" fill="none" />
+<text x="255" y="611.3" text-anchor="start" font-size="15" fill="#1E293B" font-weight="700">
+<tspan x="255" >AI 任务序列与执行状态</tspan>
+</text>
+</g>
+<g id="g_63_已完成">
+<rect x="1326" y="594" width="68" height="24" rx="12" fill="#DCFCE7" />
+<text x="1360" y="609.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="1360" >已完成</tspan>
+</text>
+</g>
+<g id="g_64_任务状态_已完成">
+<rect x="246" y="626" width="200" height="22" rx="0" fill="none" />
+<text x="255" y="641.5" text-anchor="start" font-size="13" fill="#1E293B">
+<tspan x="255" >任务状态：已完成</tspan>
+</text>
+</g>
+<g id="g_65_block">
+<rect x="246" y="654" width="300" height="8" rx="4" fill="#409EFF" />
+</g>
+<g id="g_66_100_">
+<rect x="556" y="646" width="60" height="22" rx="0" fill="none" />
+<text x="565" y="661.5" text-anchor="start" font-size="13" fill="#2563EB" font-weight="700">
+<tspan x="565" >100%</tspan>
+</text>
+</g>
+<g id="g_67_下发任务">
+<rect x="660" y="626" width="88" height="32" rx="5" fill="#2563EB" stroke="#2563EB" stroke-width="1"/>
+<text x="704" y="646.2" text-anchor="middle" font-size="12" fill="#FFFFFF">
+<tspan x="704" >下发任务</tspan>
+</text>
+</g>
+<g id="g_68_暂停">
+<rect x="758" y="626" width="76" height="32" rx="5" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1"/>
+<text x="796" y="646.2" text-anchor="middle" font-size="12" fill="#D97706">
+<tspan x="796" >暂停</tspan>
+</text>
+</g>
+<g id="g_69_继续">
+<rect x="844" y="626" width="76" height="32" rx="5" fill="#DCFCE7" stroke="#BBF7D0" stroke-width="1"/>
+<text x="882" y="646.2" text-anchor="middle" font-size="12" fill="#16A34A">
+<tspan x="882" >继续</tspan>
+</text>
+</g>
+<g id="g_70_终止">
+<rect x="930" y="626" width="76" height="32" rx="5" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+<text x="968" y="646.2" text-anchor="middle" font-size="12" fill="#EF4444">
+<tspan x="968" >终止</tspan>
+</text>
+</g>
+<g id="g_71_步骤快速编排">
+<rect x="246" y="676" width="116" height="28" rx="6" fill="#EFF6FF" />
+<text x="304" y="694.2" text-anchor="middle" font-size="12" fill="#2563EB">
+<tspan x="304" >步骤快速编排</tspan>
+</text>
+</g>
+<g id="g_72_任务模板管理">
+<rect x="370" y="676" width="116" height="28" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="428" y="694.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="428" >任务模板管理</tspan>
+</text>
+</g>
+<g id="g_73_主体拖拽编排工作台">
+<rect x="494" y="676" width="168" height="28" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="578" y="694.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="578" >主体拖拽编排工作台</tspan>
+</text>
+</g>
+<g id="g_74_block">
+<rect x="246" y="712" width="1158" height="68" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_75_序号1__导航到点_X__0">
+<rect x="260" y="720" width="1100" height="22" rx="0" fill="none" />
+<text x="269" y="735.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="269" >序号1 [导航到点 X=-0.97 Y=-5.2]   序号2 [导航到点 X=4.54 Y=2.45]   序号3 [导航到点 X=4.50 Y=2.50]   序号4 [停车 2s]</tspan>
+</text>
+</g>
+<g id="g_76_支持_添加导航点___避障_">
+<rect x="260" y="750" width="1100" height="22" rx="0" fill="none" />
+<text x="269" y="764.9" text-anchor="start" font-size="11" fill="#64748B">
+<tspan x="269" >支持 添加导航点 / 避障 / 停车 / 拍照 / 等待、上移下移删除、保存为任务模板；失败时弹窗提示具体原因并记失败日志</tspan>
+</text>
+</g>
+</svg>

@@ -11,7 +11,7 @@ import { ROLE_PERMISSIONS, formatTime } from './seedData.js'
 import { createStateStore } from './stateStore.js'
 import { createAlarmEngine } from './alarmEngine.js'
 import { createRosBridgeClient } from './rosBridgeClient.js'
-import { planRoute, metersToGeo } from './plannerCore.js'
+import { planRoute, metersToGeo, computeRigid2D, invertRigid2D, transform2D } from './plannerCore.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -594,26 +594,34 @@ export async function createRealServer(options = {}) {
       const body = req.body || {}
       const pose = store.currentPose()
       const origin = body.origin || (store.state.gps ? { lat: store.state.gps.lat, lng: store.state.gps.lng } : null)
+      // mapToWorld 把 SLAM map 系坐标映射到场地世界系；SLAM 位姿新鲜时用它对齐栅格与经纬度，过期时退回实时激光栅格
+      const amcl = store.state.amcl
+      const amclFresh = amcl && Number.isFinite(amcl.at) && Date.now() - amcl.at < 3000
+      const mapToWorld = amclFresh ? computeRigid2D(amcl, pose) : { theta: 0, tx: 0, ty: 0 }
+      const worldToMap = invertRigid2D(mapToWorld)
       const result = planRoute({
         origin,
         destination: body.destination,
         waypoints: body.waypoints || [],
         avoidZones: body.avoidZones || [],
-        mapGrid: store.state.mapGrid,
+        mapGrid: amclFresh ? store.state.mapGrid : null,
         scan: store.state.scan,
         robotX: pose.x,
         robotY: pose.y,
+        robotTheta: pose.theta,
+        worldToMap,
       })
       const nowMs = Date.now()
       const stamp = { sec: Math.floor(nowMs / 1000), nanosec: (nowMs % 1000) * 1e6 }
-      const poses = result.meterPoints.map((p, i) => {
-        const next = result.meterPoints[Math.min(i + 1, result.meterPoints.length - 1)]
-        const prev = result.meterPoints[Math.max(i - 1, 0)]
+      const mapFramePoints = result.meterPoints.map((p) => (amclFresh ? transform2D(worldToMap, p) : p))
+      const poses = mapFramePoints.map((mp, i) => {
+        const next = mapFramePoints[Math.min(i + 1, mapFramePoints.length - 1)]
+        const prev = mapFramePoints[Math.max(i - 1, 0)]
         const yaw = Math.atan2(next.y - prev.y, next.x - prev.x)
         return {
           header: { frame_id: 'map', stamp },
           pose: {
-            position: { x: Number(p.x.toFixed(4)), y: Number(p.y.toFixed(4)), z: 0 },
+            position: { x: Number(mp.x.toFixed(4)), y: Number(mp.y.toFixed(4)), z: 0 },
             orientation: { x: 0, y: 0, z: Number(Math.sin(yaw / 2).toFixed(6)), w: Number(Math.cos(yaw / 2).toFixed(6)) },
           },
         }

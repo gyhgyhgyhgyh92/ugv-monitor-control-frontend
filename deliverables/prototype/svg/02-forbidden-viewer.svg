@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" font-family="Microsoft YaHei, PingFang SC, Noto Sans SC, sans-serif">
+<rect width="1440" height="810" fill="#F1F5F9"/>
+<g id="g_0_block">
+<rect x="0" y="0" width="1440" height="810" rx="6" fill="#F1F5F9" />
+</g>
+<g id="g_1_block">
+<rect x="0" y="0" width="208" height="810" rx="6" fill="#0F172A" />
+</g>
+<g id="g_2_UGV">
+<rect x="20" y="16" width="38" height="30" rx="5" fill="#2563EB" />
+<text x="39" y="35.2" text-anchor="middle" font-size="12" fill="#FFFFFF" font-weight="700">
+<tspan x="39" >UGV</tspan>
+</text>
+</g>
+<g id="g_3_无人车监控控制">
+<rect x="66" y="20" width="138" height="24" rx="0" fill="none" />
+<text x="75" y="37.6" text-anchor="start" font-size="16" fill="#FFFFFF" font-weight="700">
+<tspan x="75" >无人车监控控制</tspan>
+</text>
+</g>
+<g id="g_4_实时监控">
+<rect x="12" y="72" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="97.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >实时监控</tspan>
+</text>
+</g>
+<g id="g_5_感知与视频">
+<rect x="12" y="124" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="149.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >感知与视频</tspan>
+</text>
+</g>
+<g id="g_6_告警与日志">
+<rect x="12" y="176" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="201.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >告警与日志</tspan>
+</text>
+</g>
+<g id="g_7_历史与回放">
+<rect x="12" y="228" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="253.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >历史与回放</tspan>
+</text>
+</g>
+<g id="g_8_block">
+<rect x="208" y="0" width="1232" height="58" rx="6" fill="#FFFFFF" />
+</g>
+<g id="g_9_block">
+<rect x="208" y="58" width="1232" height="1" rx="6" fill="#E2E8F0" />
+</g>
+<g id="g_10_无权限访问_403_">
+<rect x="234" y="17" width="240" height="26" rx="0" fill="none" />
+<text x="243" y="36.0" text-anchor="start" font-size="17" fill="#1E293B" font-weight="700">
+<tspan x="243" >无权限访问（403）</tspan>
+</text>
+</g>
+<g id="g_11_在线">
+<rect x="488" y="16" width="48" height="24" rx="12" fill="#DCFCE7" />
+<text x="512" y="31.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="512" >在线</tspan>
+</text>
+</g>
+<g id="g_12_16_ms">
+<rect x="544" y="18" width="54" height="22" rx="0" fill="none" />
+<text x="553" y="33.2" text-anchor="start" font-size="12" fill="#64748B">
+<tspan x="553" >16 ms</tspan>
+</text>
+</g>
+<g id="g_13_移动端画板">
+<rect x="880" y="14" width="112" height="30" rx="5" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1"/>
+<text x="936" y="33.2" text-anchor="middle" font-size="12" fill="#64748B">
+<tspan x="936" >移动端画板</tspan>
+</text>
+</g>
+<g id="g_14_自动重连__">
+<rect x="1008" y="16" width="100" height="28" rx="6" fill="#DBEAFE" />
+<text x="1058" y="33.9" text-anchor="middle" font-size="11" fill="#2563EB">
+<tspan x="1058" >自动重连 ●</tspan>
+</text>
+</g>
+<g id="g_15_急停">
+<rect x="1120" y="12" width="82" height="34" rx="5" fill="#EF4444" stroke="#EF4444" stroke-width="1"/>
+<text x="1161" y="33.2" text-anchor="middle" font-size="12" fill="#FFFFFF" font-weight="700">
+<tspan x="1161" >急停</tspan>
+</text>
+</g>
+<g id="g_16_查看员_viewer">
+<rect x="1214" y="18" width="106" height="24" rx="0" fill="none" />
+<text x="1267" y="34.2" text-anchor="middle" font-size="12" fill="#1E293B" font-weight="700">
+<tspan x="1267" >查看员 viewer</tspan>
+</text>
+</g>
+<g id="g_17_退出登录">
+<rect x="1324" y="14" width="98" height="30" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1373" y="33.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="1373" >退出登录</tspan>
+</text>
+</g>
+<g id="g_18_block">
+<rect x="400" y="170" width="848" height="500" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_19_403"><circle cx="824" cy="290" r="54" fill="#FEF3C7" stroke="#FDE68A" stroke-width="2"/>
+<text x="824" y="298.4" text-anchor="middle" font-size="24" fill="#D97706" font-weight="600">403</text>
+</g>
+<g id="g_20_抱歉_当前角色无权访问该功能">
+<rect x="480" y="366" width="688" height="38" rx="0" fill="none" />
+<text x="824" y="393.4" text-anchor="middle" font-size="24" fill="#1E293B" font-weight="700">
+<tspan x="824" >抱歉，当前角色无权访问该功能页面</tspan>
+</text>
+</g>
+<g id="g_21_权限来自登录角色与路由_me">
+<rect x="480" y="418" width="688" height="28" rx="0" fill="none" />
+<text x="824" y="436.9" text-anchor="middle" font-size="14" fill="#64748B">
+<tspan x="824" >权限来自登录角色与路由 meta.roles 双重校验，后端接口同样做 403 权限拦截。</tspan>
+</text>
+</g>
+<g id="g_22_返回实时监控">
+<rect x="694" y="480" width="260" height="44" rx="5" fill="#2563EB" stroke="#2563EB" stroke-width="1"/>
+<text x="824" y="506.9" text-anchor="middle" font-size="14" fill="#FFFFFF">
+<tspan x="824" >返回实时监控</tspan>
+</text>
+</g>
+<g id="g_23_退出重新登录">
+<rect x="700" y="548" width="248" height="36" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="824" y="570.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="824" >退出重新登录</tspan>
+</text>
+</g>
+</svg>

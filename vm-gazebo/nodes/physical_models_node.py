@@ -17,7 +17,7 @@ import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import BatteryState, Image, LaserScan, Range, Temperature
 from nav_msgs.msg import Odometry
-from std_msgs.msg import Float32, String
+from std_msgs.msg import Bool, Float32, String
 
 LAYOUT_PATH = os.environ.get('UGV_LAYOUT_JSON', os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'world_layout.json'))
 STATE_DIR = os.environ.get('UGV_STATE_DIR', os.path.expanduser('~/ugv_sim/state'))
@@ -53,6 +53,8 @@ class PhysicalModelsNode(Node):
         self.drain_mult = 1.0
         self.drain_mode = None
         self.drain_until = 0.0
+        self.charging = False
+        self.charge_max_soc = 0.90
         self.last_tick = time.monotonic()
 
         self.pub_batt = self.create_publisher(BatteryState, '/battery_state', 10)
@@ -68,6 +70,7 @@ class PhysicalModelsNode(Node):
         self.create_subscription(LaserScan, '/ultrasonic/scan_raw', self.on_ultra, 10)
         self.create_subscription(Image, '/camera/image_raw', self.on_image, 5)
         self.create_subscription(String, '/test_condition', self.on_test, 10)
+        self.create_subscription(Bool, '/vehicle/charge_cmd', self.on_charge_cmd, 10)
 
         self.create_timer(0.5, self.on_timer)  # 2Hz 电池与环境模型更新
         self.last_radar_m = None
@@ -99,6 +102,9 @@ class PhysicalModelsNode(Node):
         self.vx = float(msg.twist.twist.linear.x)
         self.wz = float(msg.twist.twist.angular.z)
 
+    def on_charge_cmd(self, msg: Bool):
+        self.charging = bool(msg.data)
+
     def on_test(self, msg: String):
         try:
             cond = str(json.loads(msg.data).get('condition', ''))
@@ -108,6 +114,7 @@ class PhysicalModelsNode(Node):
         self.get_logger().info(f'物理模型收到工况参数调整: {cond}')
         if cond == 'battery_drain':
             # 调大电池模型放电倍率参数（模拟高负载测试档），使 SoC 由积分模型自然计算下降
+            self.charging = False
             self.drain_mode = 'drain'
             self.drain_mult = 320.0
             self.drain_until = now + 25.0
@@ -115,6 +122,7 @@ class PhysicalModelsNode(Node):
             self.target_temp = 72.0  # 设置环境模型目标温度高于 50℃ 告警阈值
             self.env_test_until = now + 12.0
         elif cond == 'normal':
+            self.charging = False
             self.drain_mode = 'recover'
             self.drain_mult = 1.0
             self.target_temp = self.base_temp
@@ -125,21 +133,30 @@ class PhysicalModelsNode(Node):
         dt = max(0.001, min(2.0, now - self.last_tick))
         self.last_tick = now
 
-        if self.drain_mode == 'drain':
-            if self.soc <= 0.13 or now >= self.drain_until:
-                self.drain_mode = 'hold_low'
-                self.drain_mult = 1.0
-                self.hold_until = now + 5.0
-        elif self.drain_mode == 'hold_low':
-            if now >= self.hold_until:
-                self.drain_mode = 'recover'
-        elif self.drain_mode == 'recover':
-            # 充电恢复到初始基准电量
-            self.soc = min(float(self.layout['batteryModel'].get('initialSoc', 0.85)), self.soc + dt * 0.08)
-            if self.soc >= float(self.layout['batteryModel'].get('initialSoc', 0.85)) - 1e-4:
-                self.drain_mode = None
+        if self.charging:
+            # 回充对接充电：按充电倍率真实抬升库仑积分 SoC，脱离步骤后由 charge_cmd(false) 关闭
+            self.drain_mode = 'charge_dock'
+            self.drain_mult = 1.0
+            self.soc = min(self.charge_max_soc, self.soc + dt * 0.06)
+        elif self.drain_mode == 'charge_dock':
+            self.drain_mode = None
 
-        if self.drain_mode != 'hold_low':
+        if not self.charging:
+            if self.drain_mode == 'drain':
+                if self.soc <= 0.13 or now >= self.drain_until:
+                    self.drain_mode = 'hold_low'
+                    self.drain_mult = 1.0
+                    self.hold_until = now + 5.0
+            elif self.drain_mode == 'hold_low':
+                if now >= self.hold_until:
+                    self.drain_mode = 'recover'
+            elif self.drain_mode == 'recover':
+                # 充电恢复到初始基准电量
+                self.soc = min(float(self.layout['batteryModel'].get('initialSoc', 0.85)), self.soc + dt * 0.08)
+                if self.soc >= float(self.layout['batteryModel'].get('initialSoc', 0.85)) - 1e-4:
+                    self.drain_mode = None
+
+        if self.drain_mode not in ('hold_low', 'charge_dock') and not self.charging:
             power_w = self.idle_w + self.kv_w * abs(self.vx) + self.kw_w * abs(self.wz)
             self.soc = max(0.01, min(1.0, self.soc - (power_w * self.drain_mult) / (self.capacity_wh * 3600.0) * dt))
 
@@ -157,7 +174,8 @@ class PhysicalModelsNode(Node):
         bm.header.frame_id = 'battery'
         bm.voltage = float(self.v_empty + (self.v_full - self.v_empty) * self.soc)
         bm.percentage = float(self.soc)
-        bm.power_supply_status = BatteryState.POWER_SUPPLY_STATUS_DISCHARGING if self.drain_mode != 'recover' else BatteryState.POWER_SUPPLY_STATUS_CHARGING
+        is_charging = self.charging or self.drain_mode == 'recover'
+        bm.power_supply_status = BatteryState.POWER_SUPPLY_STATUS_CHARGING if is_charging else BatteryState.POWER_SUPPLY_STATUS_DISCHARGING
         bm.present = True
         self.pub_batt.publish(bm)
 

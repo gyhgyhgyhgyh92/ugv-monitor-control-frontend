@@ -180,5 +180,22 @@ node scripts/verify-zero-mock-vm.mjs 192.168.88.128 --with-reconnect # 19/19 检
 1. 零 Mock 正式演示（默认）：确认 VM 运行中（`ssh ... ugv@192.168.88.128 "~/ugv_sim_pkg/sim_bringup.sh status"`，未运行则 `start`），浏览器直接打开 `http://192.168.88.128:3001`（`admin/admin123`）。本机 `.env.local` 已是 `external`，`.env.local` 若被改动后需重新 `npm run build` 并将 `dist/` 同步到 VM `~/ugv_server/public/` 才会作用于 VM 托管页。
 2. 高德在线地图（`R22`）与 Linux VM 联调（`N01`）：均已实测通过 ✅，无需再补。若要演示无网络离线底图，可在切回离线 Mock 模式时把 `VITE_MAP_PROVIDER` 设为 `leaflet` 或留空 `VITE_AMAP_KEY`。
 3. 本地离线 Mock 备用演示：把 `.env.local` 改为 `VITE_DATA_MODE=mock`、`VITE_ROSBRIDGE_URL=` 后执行 `npm run build && npm start`（或 `npm run dev`），访问 `http://localhost:3001`；用完后改回 `external` 并重新 `npm run build` 即恢复零 Mock 包。若需在本机 Vite 开发态直连 VM（避免本机 Mock），设 `VITE_DATA_MODE=external`、`VITE_DEV_PROXY_TARGET=http://192.168.88.128:3001` 再 `npm run dev`。
-4. 若需提交课程材料：补齐范围外项（≥3000 字报告、PPT、原型源文件与演示录屏），可直接引用本项目的 `docs/REQUIREMENTS_CHECKLIST.md`、`docs/API.md`、`test-results/` 截图与实测数字。
-5. 当前仓库未执行 `git init`；如需版本管理，自行初始化并注意 `.gitignore` 已排除 `.env.local`、`node_modules/`、`mock-server/data/`、`test-results/`。
+4. 课程材料已全部完成并位于 `deliverables/`（报告 docx/pdf、原型图集与 `prototype/` 全套、接口文档、操作手册、17 页 PPT、276.51s 带中文语音旁白演示视频 MP4）；逐项对照、证据口径与用户仅剩的手动填写项见 `deliverables/README.md`。
+5. 本仓库已建立 Git 提交历史；`.gitignore` 已排除 `.env.local`、`node_modules/`、`mock-server/data/`、`test-results/` 与 `deliverables/*.mp4`（MP4 保留磁盘文件交付）。
+
+## 11. 交付收尾与运动/规划根因治理记录（2026-12-28 晚）
+
+- **根因修复（均已部署 VM 并实测）**：
+  - `vm-gazebo/worlds/ugv_world.sdf` 驱动轮 `<axis><xyz>0 0 -1</xyz>` 修复左右轮局部 Z 反相导致的「正速度后退、正角速度顺时针打转」。
+  - `server/geoPose.js` 与 `vm-gazebo/nodes/geo_pose.py` 实现 GNSS `gps_joint` 杆臂补偿 + IMU 航向融合（`stateStore.currentPose()` 与 `mission_runner_node.py` 共用，消除球轮打滑轮式里程计累计漂移，终点对 Gazebo 真值误差 1.3–2.1 cm）。
+  - `mission_runner_node.py` 加 1.0s 绕行方向承诺锁（迟滞 1.15/1.45m）、`avoid` 目标进入步骤锁定一次（`_avoid_target`）、`charge` 真实充电（`/vehicle/charge_cmd` → `physical_models` SoC 库仑积分上升，所有退出/急停路径关闭充电）。
+  - `server/plannerCore.js` A* 改为当前 AMCL↔融合世界位姿刚体逆映射采样栅格 + 0.45m 障碍膨胀 + 锚点间视线拉绳，返回 `meterPoints` 并转回 `map` 系发布 `/plan`；前端 `src/utils/planSimplify.ts` 只合并相邻 0.3m 近点（不跨点切弯），`PlanningPanel` 新增 `apply-plan-to-chain` 一键生成导航任务。
+  - 出厂 3 模板坐标几何加固（TPL1 `A(-5,-3)`/offset `1.5`/`B(-4,3)` 圆盘通视不变量已写入 `tests/unit/factoryTemplates.test.ts`）：3 模板逐个 `completed`、模板 1 连续 3 次换航向全 `completed`；零 Mock 19/19、离线 E2E 28/28 无回归；Vitest 23 文件 99 例通过。
+- **课程交付物（`deliverables/`）**：课程设计报告 docx/pdf（正文汉字 12,401，20 页，4 人分工表 + 个人信息下划线留空）、原型图集 docx/pdf + `prototype/`（Figma 插件包 13 Frame/101 reactions、draw.io 13 页、交互 HTML 87 边、13 SVG）、接口文档 docx/pdf、操作手册 docx/pdf、17 页答辩 PPT（离线 schema PASS + 自动几何 0 溢出/0 重叠/0 越界 + 两轮视觉审图）、`无人车系统运行演示.mp4`（276.51s，1080p H.264/AAC，35 句 edge-tts 中文旁白 0 降级 + 59 条字幕像素级核验全中 + BGM 侧链闪避）。
+- **演示视频录制踩坑（`scripts/demo-video/`）**：
+  - Playwright `recordVideo` 强制要求 registry 下的 `ffmpeg-<rev>/ffmpeg-win64.exe`；`record.mjs` 自动将 `PLAYWRIGHT_BROWSERS_PATH` 指向 `test-results/tools/pw-browsers` 并复制本机 `D:/ffmpeg_/bin/ffmpeg.exe` 为该名称（须先设 env 再动态 `import('@playwright/test')`，因为 `registryDirectory` 在模块加载时求值）。
+  - Playwright webm 每帧 PTS = 帧墙钟 `frameSwapWallTime` − 构造时刻 `_creationTimeMs`，而 `_creationTimeMs` 写入 `format_tags.creation_time`（用 `Date.parse` 还原毫秒零点做 `trim` 起点最准；容器 `format.duration` 受末帧 1s 补齐影响不能直接减墙钟跨度算偏移）。
+  - `el-menu-item` 的 `index` 是 Vue prop 不落 DOM 属性，菜单定位用标题文本；`ElDatePicker` 不透传 `data-testid`（用类名 `.track-date-picker` 或 `placeholder`）；日志页用 `el-table-v2` 虚拟表（无 `.el-table__body tr`）；页面有 2 条同名 `data-testid="estop-banner"`（`getByTestId` 直接 `.waitFor` 会触发严格模式报错，需 `.first()`）；点击确认按钮后不要用 `:not([disabled])` 动态定位器查同一个按钮（会漂到下一个按钮），改查未确认按钮总数减 1。
+  - 退出登录时若后台轮询撞上旧 Token 失效会弹模态框「登录状态已过期，请重新登录」挡住后续点击；`record.mjs` 已内置 700ms 模态守护自动点「取消」（严格跳过含「确认解锁」的急停二次确认框）。
+  - ffmpeg 单命令塞 20 张以上 `-loop 1` PNG 进链式 `overlay` 会因帧队列堆积报 `Cannot allocate memory`；`build.mjs` 已改为先出无字幕母版再按每批 ≤4 张有限时长输入分批 overlay。字幕断句按 28 字分句 + ≤4 字短尾并入前句，避免「搜/索」跨屏断词。
+- **未在真实客户端验证的项（已在 `deliverables/README.md` 如实披露）**：Figma 插件仅经 Node `vm` 模拟 API 测试（未在真实 Figma 桌面客户端运行，`.fig` 需用户在 Figma 跑插件另存）；PDF 为同源 Chromium 打印而非 Word 另存；PPT 用 Pillow 渲染 QA 而非 PowerPoint COM；视频经抽帧/像素/电平验证未人工完整听片。

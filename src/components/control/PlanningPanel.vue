@@ -4,7 +4,7 @@
     <template #header>
       <div class="card-header">
         <span>AI 路径规划与途经点调整</span>
-        <el-tag size="small" type="info">A* 网格避障规划</el-tag>
+        <el-tag size="small" type="info">{{ isExternal ? 'A* 实时栅格避障规划' : 'A* 网格避障规划' }}</el-tag>
       </div>
     </template>
 
@@ -18,6 +18,7 @@
       <el-button size="small" data-testid="add-waypoint-btn" @click="addNearbyWaypoint">在终点附近添加途经点</el-button>
       <el-button size="small" type="primary" data-testid="plan-demo-btn" @click="runDemoPlan">示例起终点自动规划</el-button>
       <el-button size="small" type="success" data-testid="plan-route-btn" :disabled="!origin || !dest" :loading="planning" @click="runPlan">路径规划</el-button>
+      <el-button size="small" type="warning" plain data-testid="apply-plan-to-chain" :disabled="!hasPlan || !plannedMeters.length" @click="applyPlanToChain">生成导航任务</el-button>
     </div>
     <div class="pick-hint">当前点击模式：{{ pickModeLabel }}（直接在地图上点击选点，拖拽途经点标记可自动重新规划）</div>
 
@@ -60,25 +61,37 @@ import { ElMessage } from 'element-plus'
 import VehicleGeoMap from '@/components/map/VehicleGeoMap.vue'
 import { planRoute } from '@/api/planning'
 import { useRobotStore } from '@/pinia/robot'
+import { useTaskChainStore } from '@/pinia/taskChain'
+import { buildNavStepsFromRoute } from '@/utils/planSimplify'
 import type { GeoMapMarker, GeoMapPolygon, GeoMapPolyline } from '@/types/map'
 
 interface GeoPt { lat: number; lng: number }
 
 const ORIGIN_GEO = { lat: 31.2304, lng: 121.4737 }
+const isExternal = import.meta.env.VITE_DATA_MODE === 'external'
 
 const robotStore = useRobotStore()
+const taskChainStore = useTaskChainStore()
 const mapRef = ref<InstanceType<typeof VehicleGeoMap> | null>(null)
 const origin = ref<GeoPt | null>(null)
 const dest = ref<GeoPt | null>(null)
 const waypoints = ref<GeoPt[]>([])
 const pickModeType = ref<'start' | 'end' | 'waypoint'>('start')
 const plannedPoints = ref<GeoPt[]>([])
+const plannedMeters = ref<Array<{ x: number; y: number }>>([])
 const distanceMeters = ref(0)
 const estimatedSeconds = ref(0)
 const hasPlan = ref(false)
 const planning = ref(false)
 
 const pickModeLabel = computed(() => ({ start: '设置起点', end: '设置终点', waypoint: '添加途经点' }[pickModeType.value]))
+
+/** 场地世界系米制坐标换算为经纬度（与后端 plannerCore.geoToMeters 互逆，用于示例选点）。 */
+function metersToGeoPt(x: number, y: number): GeoPt {
+  const mPerDegLat = 111320
+  const mPerDegLng = 111320 * Math.cos((ORIGIN_GEO.lat * Math.PI) / 180)
+  return { lng: ORIGIN_GEO.lng + x / mPerDegLng, lat: ORIGIN_GEO.lat + y / mPerDegLat }
+}
 
 /** 将局部米坐标圆障碍区转换为地图多边形，用于直观展示避障区域。 */
 function circlePolygon(id: string, mx: number, my: number, r: number): GeoMapPolygon {
@@ -95,11 +108,14 @@ function circlePolygon(id: string, mx: number, my: number, r: number): GeoMapPol
   return { id, points: pts, color: '#ef4444', fillColor: '#ef4444', fillOpacity: 0.25 }
 }
 
-const avoidPolygons = computed<GeoMapPolygon[]>(() => [
-  circlePolygon('zone_1', 4, 3, 3),
-  circlePolygon('zone_2', -6, -4, 2.5),
-  circlePolygon('zone_3', 12, -8, 3),
-])
+const avoidPolygons = computed<GeoMapPolygon[]>(() => {
+  if (isExternal) return [] // 零 Mock 下避障来自真实 SLAM/激光栅格，不画离线 Mock 的假避障红圈
+  return [
+    circlePolygon('zone_1', 4, 3, 3),
+    circlePolygon('zone_2', -6, -4, 2.5),
+    circlePolygon('zone_3', 12, -8, 3),
+  ]
+})
 
 const planMarkers = computed<GeoMapMarker[]>(() => {
   const list: GeoMapMarker[] = []
@@ -197,12 +213,36 @@ function removeWp(idx: number) {
   schedulePlan()
 }
 
-/** 一键填入跨过园区内置障碍区的示例起终点与途经点并立即规划。 */
+/** 一键填入示例起终点并立即规划（零 Mock 使用 20×16m 场地内的真实世界坐标与当前车位）。 */
 function runDemoPlan() {
-  origin.value = { lat: 31.2304 - 0.0002, lng: 121.4737 - 0.0003 }
-  dest.value = { lat: 31.2304 + 0.0003, lng: 121.4737 + 0.00035 }
-  waypoints.value = [{ lat: 31.2304 + 0.00005, lng: 121.4737 + 0.0001 }]
+  if (isExternal) {
+    // 优先以当前真实 GPS 车位（若在场内）作为起点，终点取东北侧开阔巡检点 (4.5, 2.5)
+    const g = robotStore.gps
+    const mPerDegLng = 111320 * Math.cos((ORIGIN_GEO.lat * Math.PI) / 180)
+    const gx = g?.longitude ? (g.longitude - ORIGIN_GEO.lng) * mPerDegLng : 0
+    const gy = g?.latitude ? (g.latitude - ORIGIN_GEO.lat) * 111320 : 0
+    const originM = g?.latitude && Math.abs(gx) < 8 && Math.abs(gy) < 6.5 ? { x: Number(gx.toFixed(2)), y: Number(gy.toFixed(2)) } : { x: -3.5, y: -2.5 }
+    // 两个对角开阔巡检点中选离当前车位较远的一个，保证任意初始位置都能展示完整的避障路径
+    const cands = [{ x: 4.5, y: 2.5 }, { x: -4.5, y: -4.5 }]
+    const destM = cands[0] && Math.hypot(cands[0].x - originM.x, cands[0].y - originM.y) >= Math.hypot(cands[1].x - originM.x, cands[1].y - originM.y) ? cands[0] : cands[1]
+    origin.value = metersToGeoPt(originM.x, originM.y)
+    dest.value = metersToGeoPt(destM.x, destM.y)
+    waypoints.value = []
+  } else {
+    origin.value = { lat: 31.2304 - 0.0002, lng: 121.4737 - 0.0003 }
+    dest.value = { lat: 31.2304 + 0.0003, lng: 121.4737 + 0.00035 }
+    waypoints.value = [{ lat: 31.2304 + 0.00005, lng: 121.4737 + 0.0001 }]
+  }
   void runPlan()
+}
+
+/** 把 A* 规划结果抽稀成连续导航步骤写入下方任务链编排。 */
+function applyPlanToChain() {
+  if (!plannedMeters.value.length) return
+  const steps = buildNavStepsFromRoute(plannedMeters.value)
+  taskChainStore.applySteps(steps)
+  ElMessage.success(`已按规划路径生成 ${steps.length - 1} 个导航航点与 1 个停车步骤，可在下方下发任务`)
+  document.querySelector('.task-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 /** 调用后端 /api/planning/route 规划避障路径并更新折线与摘要。 */
@@ -219,6 +259,7 @@ async function runPlan() {
     })
     if (res?.code === 200 && Array.isArray(res.data?.points)) {
       plannedPoints.value = res.data.points
+      plannedMeters.value = Array.isArray(res.data.meterPoints) ? res.data.meterPoints : []
       distanceMeters.value = res.data.distanceMeters ?? 0
       estimatedSeconds.value = res.data.estimatedSeconds ?? 0
       hasPlan.value = true

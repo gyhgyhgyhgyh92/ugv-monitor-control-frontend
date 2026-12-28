@@ -1,0 +1,10 @@
+{
+  "name": "UGV 课程设计原型生成器",
+  "id": "ugvCoursePrototype2026",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": [
+    "figma"
+  ],
+  "capabilities": []
+}

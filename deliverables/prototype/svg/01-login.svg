@@ -1,0 +1,196 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" font-family="Microsoft YaHei, PingFang SC, Noto Sans SC, sans-serif">
+<rect width="1440" height="810" fill="#F1F5F9"/>
+<g id="g_0_block">
+<rect x="0" y="0" width="1440" height="810" rx="6" fill="#0B1730" />
+</g>
+<g id="g_1_block">
+<rect x="0" y="0" width="860" height="810" rx="6" fill="#0F172A" />
+</g>
+<g id="g_2_block">
+<rect x="0" y="780" width="860" height="6" rx="6" fill="#0D9488" />
+</g>
+<g id="g_3_UGV">
+<rect x="96" y="128" width="74" height="46" rx="6" fill="#2563EB" />
+<text x="133" y="158.0" text-anchor="middle" font-size="20" fill="#FFFFFF" font-weight="700">
+<tspan x="133" >UGV</tspan>
+</text>
+</g>
+<g id="g_4_无人车实时监控与任务控制前端">
+<rect x="96" y="204" width="680" height="52" rx="0" fill="none" />
+<text x="105" y="241.2" text-anchor="start" font-size="32" fill="#FFFFFF" font-weight="700">
+<tspan x="105" >无人车实时监控与任务控制前端系统</tspan>
+</text>
+</g>
+<g id="g_5_Vue3___TypeScr">
+<rect x="96" y="272" width="660" height="34" rx="0" fill="none" />
+<text x="105" y="295.3" text-anchor="start" font-size="18" fill="#7DD3FC">
+<tspan x="105" >Vue3 + TypeScript ｜ ROS2 Humble + Gazebo 物理仿真闭环</tspan>
+</text>
+</g>
+<g id="g_6_融合_GNSS_IMU_定位">
+<rect x="96" y="336" width="660" height="60" rx="0" fill="none" />
+<text x="105" y="361.4" text-anchor="start" font-size="15" fill="#CBD5E1">
+<tspan x="105" >融合 GNSS/IMU 定位、激光 SLAM 栅格、多传感器可视化与</tspan>
+<tspan x="105" dy="19.8">AI 任务编排，全部数据来自真实话题与物理执行器（零 Mock）。</tspan>
+</text>
+</g>
+<g id="g_7_三级_RBAC_权限">
+<rect x="96" y="440" width="200" height="46" rx="23" fill="#1E293B" stroke="#334155" stroke-width="1"/>
+<text x="196" y="467.9" text-anchor="middle" font-size="14" fill="#5EEAD4">
+<tspan x="196" >三级 RBAC 权限</tspan>
+</text>
+</g>
+<g id="g_8_六类物理告警">
+<rect x="312" y="440" width="200" height="46" rx="23" fill="#1E293B" stroke="#334155" stroke-width="1"/>
+<text x="412" y="467.9" text-anchor="middle" font-size="14" fill="#FCD34D">
+<tspan x="412" >六类物理告警</tspan>
+</text>
+</g>
+<g id="g_9_毫秒级实时遥测">
+<rect x="528" y="440" width="210" height="46" rx="23" fill="#1E293B" stroke="#334155" stroke-width="1"/>
+<text x="633" y="467.9" text-anchor="middle" font-size="14" fill="#93C5FD">
+<tspan x="633" >毫秒级实时遥测</tspan>
+</text>
+</g>
+<g id="g_10_32_学时本科课程设计___">
+<rect x="96" y="660" width="660" height="26" rx="0" fill="none" />
+<text x="105" y="677.9" text-anchor="start" font-size="14" fill="#94A3B8">
+<tspan x="105" >32 学时本科课程设计 · 支持 PC / 平板 / 手机多端响应式访问</tspan>
+</text>
+</g>
+<g id="g_11_block">
+<rect x="900" y="78" width="468" height="654" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_12_账号登录">
+<rect x="936" y="106" width="260" height="32" rx="0" fill="none" />
+<text x="945" y="129.7" text-anchor="start" font-size="22" fill="#1E293B" font-weight="700">
+<tspan x="945" >账号登录</tspan>
+</text>
+</g>
+<g id="g_13_三级权限角色">
+<rect x="1252" y="110" width="96" height="24" rx="12" fill="#DBEAFE" />
+<text x="1300" y="125.8" text-anchor="middle" font-size="11" fill="#2563EB">
+<tspan x="1300" >三级权限角色</tspan>
+</text>
+</g>
+<g id="g_14_登录账号">
+<rect x="936" y="158" width="200" height="22" rx="0" fill="none" />
+<text x="945" y="173.6" text-anchor="start" font-size="13" fill="#1E293B" font-weight="700">
+<tspan x="945" >登录账号</tspan>
+</text>
+</g>
+<g id="g_15_admin">
+<rect x="936" y="184" width="396" height="42" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="945" y="209.2" text-anchor="start" font-size="12" fill="#64748B">
+<tspan x="945" >admin</tspan>
+</text>
+</g>
+<g id="g_16_登录密码">
+<rect x="936" y="240" width="200" height="22" rx="0" fill="none" />
+<text x="945" y="255.6" text-anchor="start" font-size="13" fill="#1E293B" font-weight="700">
+<tspan x="945" >登录密码</tspan>
+</text>
+</g>
+<g id="g_17_________">
+<rect x="936" y="266" width="396" height="42" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="945" y="291.2" text-anchor="start" font-size="12" fill="#64748B">
+<tspan x="945" >••••••••</tspan>
+</text>
+</g>
+<g id="g_18__">
+<rect x="936" y="324" width="18" height="18" rx="3" fill="#2563EB" stroke="#2563EB" stroke-width="1"/>
+<text x="945" y="337.2" text-anchor="middle" font-size="12" fill="#FFFFFF">
+<tspan x="945" >✓</tspan>
+</text>
+</g>
+<g id="g_19_记住登录状态">
+<rect x="962" y="322" width="140" height="22" rx="0" fill="none" />
+<text x="971" y="337.6" text-anchor="start" font-size="13" fill="#1E293B">
+<tspan x="971" >记住登录状态</tspan>
+</text>
+</g>
+<g id="g_20_仅保存访问令牌_不保存密码">
+<rect x="1100" y="323" width="232" height="20" rx="0" fill="none" />
+<text x="1323" y="336.9" text-anchor="end" font-size="11" fill="#64748B">
+<tspan x="1323" >仅保存访问令牌，不保存密码</tspan>
+</text>
+</g>
+<g id="g_21_登__录">
+<rect x="936" y="362" width="396" height="48" rx="5" fill="#2563EB" stroke="#2563EB" stroke-width="1"/>
+<text x="1134" y="391.6" text-anchor="middle" font-size="16" fill="#FFFFFF" font-weight="700">
+<tspan x="1134" >登  录</tspan>
+</text>
+</g>
+<g id="g_22_block">
+<rect x="936" y="432" width="396" height="1" rx="6" fill="#E2E8F0" />
+</g>
+<g id="g_23_演示账号与权限说明_一键填入">
+<rect x="936" y="446" width="280" height="22" rx="0" fill="none" />
+<text x="945" y="461.6" text-anchor="start" font-size="13" fill="#1E293B" font-weight="700">
+<tspan x="945" >演示账号与权限说明（一键填入）</tspan>
+</text>
+</g>
+<g id="g_24_block">
+<rect x="936" y="480" width="396" height="66" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_25_admin___admin1">
+<rect x="950" y="486" width="240" height="22" rx="0" fill="none" />
+<text x="959" y="501.6" text-anchor="start" font-size="13" fill="#1E293B" font-weight="700">
+<tspan x="959" >admin / admin123</tspan>
+</text>
+</g>
+<g id="g_26_管理员">
+<rect x="1250" y="484" width="70" height="24" rx="12" fill="#DBEAFE" />
+<text x="1285" y="499.9" text-anchor="middle" font-size="11" fill="#2563EB">
+<tspan x="1285" >管理员</tspan>
+</text>
+</g>
+<g id="g_27_一键填入">
+<rect x="1226" y="514" width="94" height="26" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1273" y="530.9" text-anchor="middle" font-size="11" fill="#1E293B">
+<tspan x="1273" >一键填入</tspan>
+</text>
+</g>
+<g id="g_28_block">
+<rect x="936" y="556" width="396" height="66" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_29_operator___ope">
+<rect x="950" y="562" width="260" height="22" rx="0" fill="none" />
+<text x="959" y="577.5" text-anchor="start" font-size="13" fill="#1E293B" font-weight="700">
+<tspan x="959" >operator / operator123</tspan>
+</text>
+</g>
+<g id="g_30_操作员">
+<rect x="1250" y="560" width="70" height="24" rx="12" fill="#DCFCE7" />
+<text x="1285" y="575.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="1285" >操作员</tspan>
+</text>
+</g>
+<g id="g_31_一键填入">
+<rect x="1226" y="590" width="94" height="26" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1273" y="606.9" text-anchor="middle" font-size="11" fill="#1E293B">
+<tspan x="1273" >一键填入</tspan>
+</text>
+</g>
+<g id="g_32_block">
+<rect x="936" y="632" width="396" height="66" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_33_viewer___viewe">
+<rect x="950" y="638" width="260" height="22" rx="0" fill="none" />
+<text x="959" y="653.5" text-anchor="start" font-size="13" fill="#1E293B" font-weight="700">
+<tspan x="959" >viewer / viewer123</tspan>
+</text>
+</g>
+<g id="g_34_查看员">
+<rect x="1250" y="636" width="70" height="24" rx="12" fill="#F1F5F9" />
+<text x="1285" y="651.9" text-anchor="middle" font-size="11" fill="#64748B">
+<tspan x="1285" >查看员</tspan>
+</text>
+</g>
+<g id="g_35_一键填入">
+<rect x="1226" y="666" width="94" height="26" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1273" y="682.9" text-anchor="middle" font-size="11" fill="#1E293B">
+<tspan x="1273" >一键填入</tspan>
+</text>
+</g>
+</svg>

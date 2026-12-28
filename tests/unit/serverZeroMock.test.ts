@@ -233,6 +233,17 @@ describe('心跳级离线判定、真实进程暂停控制器与 SQL 内限量�
     expect(st.currentPose().y).toBeCloseTo(5.2)
   })
 
+  it('currentPose 在新鲜 GNSS+IMU 可用时优先返回场地世界系融合位姿', () => {
+    const st = createStateStore()
+    const now = Date.now()
+    st.applyMessage('/odom', { pose: { pose: { position: { x: -1.48, y: 1.04 }, orientation: { z: 0.6685, w: 0.7437 } } } }, now)
+    st.applyMessage('/gps/fix', { latitude: 31.230393409030356, longitude: 121.47369794925643, altitude: 12.83 }, now)
+    st.applyMessage('/imu/data', { orientation: { x: 0, y: 0, z: -0.18878113, w: 0.98201919 }, linear_acceleration: {}, angular_velocity: {} }, now)
+    const p = st.currentPose()
+    expect(Math.hypot(p.x - -0.148946, p.y - -0.749304)).toBeLessThan(0.01)
+    expect(p.theta).toBeCloseTo(-0.379842, 4)
+  })
+
   it('SQLite 查询在 SQL 内限量等步抽样保留首尾与 from/to 边界，pruneHistory 只删过期数据', () => {
     const db = createDatabase({ dbPath: ':memory:' })
     const baseTs = 1_700_000_000_000

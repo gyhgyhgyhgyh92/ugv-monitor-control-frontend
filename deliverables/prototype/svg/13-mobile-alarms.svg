@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="375" height="812" viewBox="0 0 375 812" font-family="Microsoft YaHei, PingFang SC, Noto Sans SC, sans-serif">
+<rect width="375" height="812" fill="#F1F5F9"/>
+<g id="g_0_block">
+<rect x="0" y="0" width="375" height="812" rx="6" fill="#F1F5F9" />
+</g>
+<g id="g_1_告警与日志">
+<rect x="0" y="0" width="375" height="44" rx="6" fill="#0F172A" />
+<text x="187.5" y="27.6" text-anchor="middle" font-size="16" fill="#FFFFFF" font-weight="700">
+<tspan x="187.5" >告警与日志</tspan>
+</text>
+</g>
+<g id="g_2_admin_移动端保留核心监控_">
+<rect x="0" y="44" width="375" height="30" rx="6" fill="#DBEAFE" />
+<text x="187.5" y="62.9" text-anchor="middle" font-size="11" fill="#2563EB">
+<tspan x="187.5" >admin（移动端保留核心监控/急停/简单任务控制）</tspan>
+</text>
+</g>
+<g id="g_3_活跃告警_2">
+<rect x="12" y="84" width="170" height="56" rx="6" fill="#FEE2E2" />
+<text x="97" y="117.3" text-anchor="middle" font-size="15" fill="#EF4444" font-weight="700">
+<tspan x="97" >活跃告警 2</tspan>
+</text>
+</g>
+<g id="g_4_今日累计_12">
+<rect x="193" y="84" width="170" height="56" rx="6" fill="#FEF3C7" />
+<text x="278" y="117.3" text-anchor="middle" font-size="15" fill="#D97706" font-weight="700">
+<tspan x="278" >今日累计 12</tspan>
+</text>
+</g>
+<g id="g_5_block">
+<rect x="0" y="756" width="375" height="56" rx="6" fill="#FFFFFF" />
+</g>
+<g id="g_6_block">
+<rect x="0" y="756" width="375" height="1" rx="6" fill="#E2E8F0" />
+</g>
+<g id="g_7_监控">
+<rect x="8" y="762" width="82" height="44" rx="6" fill="none" />
+<text x="49" y="788.2" text-anchor="middle" font-size="12" fill="#64748B">
+<tspan x="49" >监控</tspan>
+</text>
+</g>
+<g id="g_8_控制">
+<rect x="98" y="762" width="82" height="44" rx="6" fill="none" />
+<text x="139" y="788.2" text-anchor="middle" font-size="12" fill="#64748B">
+<tspan x="139" >控制</tspan>
+</text>
+</g>
+<g id="g_9_告警">
+<rect x="188" y="762" width="82" height="44" rx="6" fill="#EFF6FF" />
+<text x="229" y="788.2" text-anchor="middle" font-size="12" fill="#2563EB" font-weight="700">
+<tspan x="229" >告警</tspan>
+</text>
+</g>
+<g id="g_10_历史回放">
+<rect x="278" y="762" width="82" height="44" rx="6" fill="none" />
+<text x="319" y="788.2" text-anchor="middle" font-size="12" fill="#64748B">
+<tspan x="319" >历史回放</tspan>
+</text>
+</g>
+</svg>

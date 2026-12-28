@@ -528,10 +528,13 @@ onUnmounted(() => {
 
 /** 载入演示任务链：A 导航 → 避障 → B 导航 → 停车 → 拍照。 */
 function loadDemoChain() {
+  const isExternal = import.meta.env.VITE_DATA_MODE === 'external'
+  const ax = isExternal ? -5 : 6, ay = isExternal ? -3 : 3
+  const bx = isExternal ? -4 : 5, by = isExternal ? 3 : 3
   const steps: TaskNode[] = [
-    { id: 'demo_nav_a', type: 'nav' as TaskNodeType, params: { pathType: 'single', x: 6, y: 3, yaw: 0, waypoints: [{ x: 6, y: 3, yaw: 0 }] }, expanded: true },
-    { id: 'demo_avoid', type: 'avoid', params: { offset: 2 }, expanded: true },
-    { id: 'demo_nav_b', type: 'nav', params: { pathType: 'single', x: 5, y: 3, yaw: 1.57, waypoints: [{ x: 5, y: 3, yaw: 1.57 }] }, expanded: true },
+    { id: 'demo_nav_a', type: 'nav' as TaskNodeType, params: { pathType: 'single', x: ax, y: ay, yaw: 0, waypoints: [{ x: ax, y: ay, yaw: 0 }] }, expanded: true },
+    { id: 'demo_avoid', type: 'avoid', params: { offset: isExternal ? 1.5 : 2 }, expanded: true },
+    { id: 'demo_nav_b', type: 'nav' as TaskNodeType, params: { pathType: 'single', x: bx, y: by, yaw: 0, waypoints: [{ x: bx, y: by, yaw: 0 }] }, expanded: true },
     { id: 'demo_park', type: 'park', params: { duration: 2 }, expanded: true },
     { id: 'demo_photo', type: 'photo', params: { camera: 'front' }, expanded: true },
   ]

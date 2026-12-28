@@ -1,0 +1,420 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" font-family="Microsoft YaHei, PingFang SC, Noto Sans SC, sans-serif">
+<rect width="1440" height="810" fill="#F1F5F9"/>
+<g id="g_0_block">
+<rect x="0" y="0" width="1440" height="810" rx="6" fill="#F1F5F9" />
+</g>
+<g id="g_1_block">
+<rect x="0" y="0" width="208" height="810" rx="6" fill="#0F172A" />
+</g>
+<g id="g_2_UGV">
+<rect x="20" y="16" width="38" height="30" rx="5" fill="#2563EB" />
+<text x="39" y="35.2" text-anchor="middle" font-size="12" fill="#FFFFFF" font-weight="700">
+<tspan x="39" >UGV</tspan>
+</text>
+</g>
+<g id="g_3_无人车监控控制">
+<rect x="66" y="20" width="138" height="24" rx="0" fill="none" />
+<text x="75" y="37.6" text-anchor="start" font-size="16" fill="#FFFFFF" font-weight="700">
+<tspan x="75" >无人车监控控制</tspan>
+</text>
+</g>
+<g id="g_4_实时监控">
+<rect x="12" y="72" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="97.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >实时监控</tspan>
+</text>
+</g>
+<g id="g_5_感知与视频">
+<rect x="12" y="124" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="149.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >感知与视频</tspan>
+</text>
+</g>
+<g id="g_6_任务与手动控制">
+<rect x="12" y="176" width="184" height="42" rx="6" fill="#2563EB" />
+<text x="21" y="201.9" text-anchor="start" font-size="14" fill="#FFFFFF" font-weight="700">
+<tspan x="21" >任务与手动控制</tspan>
+</text>
+</g>
+<g id="g_7_告警与日志">
+<rect x="12" y="228" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="253.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >告警与日志</tspan>
+</text>
+</g>
+<g id="g_8_历史与回放">
+<rect x="12" y="280" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="305.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >历史与回放</tspan>
+</text>
+</g>
+<g id="g_9_用户与权限">
+<rect x="12" y="332" width="184" height="42" rx="6" fill="none" />
+<text x="21" y="357.9" text-anchor="start" font-size="14" fill="#CBD5E1">
+<tspan x="21" >用户与权限</tspan>
+</text>
+</g>
+<g id="g_10_block">
+<rect x="208" y="0" width="1232" height="58" rx="6" fill="#FFFFFF" />
+</g>
+<g id="g_11_block">
+<rect x="208" y="58" width="1232" height="1" rx="6" fill="#E2E8F0" />
+</g>
+<g id="g_12_任务与手动控制___模板管理">
+<rect x="234" y="17" width="240" height="26" rx="0" fill="none" />
+<text x="243" y="36.0" text-anchor="start" font-size="17" fill="#1E293B" font-weight="700">
+<tspan x="243" >任务与手动控制 · 模板管理</tspan>
+</text>
+</g>
+<g id="g_13_在线">
+<rect x="488" y="16" width="48" height="24" rx="12" fill="#DCFCE7" />
+<text x="512" y="31.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="512" >在线</tspan>
+</text>
+</g>
+<g id="g_14_16_ms">
+<rect x="544" y="18" width="54" height="22" rx="0" fill="none" />
+<text x="553" y="33.2" text-anchor="start" font-size="12" fill="#64748B">
+<tspan x="553" >16 ms</tspan>
+</text>
+</g>
+<g id="g_15_移动端画板">
+<rect x="880" y="14" width="112" height="30" rx="5" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1"/>
+<text x="936" y="33.2" text-anchor="middle" font-size="12" fill="#64748B">
+<tspan x="936" >移动端画板</tspan>
+</text>
+</g>
+<g id="g_16_自动重连__">
+<rect x="1008" y="16" width="100" height="28" rx="6" fill="#DBEAFE" />
+<text x="1058" y="33.9" text-anchor="middle" font-size="11" fill="#2563EB">
+<tspan x="1058" >自动重连 ●</tspan>
+</text>
+</g>
+<g id="g_17_急停">
+<rect x="1120" y="12" width="82" height="34" rx="5" fill="#EF4444" stroke="#EF4444" stroke-width="1"/>
+<text x="1161" y="33.2" text-anchor="middle" font-size="12" fill="#FFFFFF" font-weight="700">
+<tspan x="1161" >急停</tspan>
+</text>
+</g>
+<g id="g_18_管理员_admin">
+<rect x="1214" y="18" width="106" height="24" rx="0" fill="none" />
+<text x="1267" y="34.2" text-anchor="middle" font-size="12" fill="#1E293B" font-weight="700">
+<tspan x="1267" >管理员 admin</tspan>
+</text>
+</g>
+<g id="g_19_退出登录">
+<rect x="1324" y="14" width="98" height="30" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1373" y="33.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="1373" >退出登录</tspan>
+</text>
+</g>
+<g id="g_20_block">
+<rect x="228" y="76" width="1192" height="106" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_21_模板号或名称">
+<rect x="246" y="94" width="260" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="255" y="115.2" text-anchor="start" font-size="12" fill="#64748B">
+<tspan x="255" >模板号或名称</tspan>
+</text>
+</g>
+<g id="g_22_全部状态__">
+<rect x="520" y="94" width="150" height="34" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<text x="595" y="115.2" text-anchor="middle" font-size="12" fill="#64748B">
+<tspan x="595" >全部状态 ▾</tspan>
+</text>
+</g>
+<g id="g_23_查询">
+<rect x="684" y="94" width="80" height="34" rx="5" fill="#2563EB" stroke="#2563EB" stroke-width="1"/>
+<text x="724" y="115.2" text-anchor="middle" font-size="12" fill="#FFFFFF">
+<tspan x="724" >查询</tspan>
+</text>
+</g>
+<g id="g_24_重置">
+<rect x="772" y="94" width="80" height="34" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="812" y="115.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="812" >重置</tspan>
+</text>
+</g>
+<g id="g_25_新增模板">
+<rect x="246" y="138" width="110" height="32" rx="5" fill="#2563EB" stroke="#2563EB" stroke-width="1"/>
+<text x="301" y="158.2" text-anchor="middle" font-size="12" fill="#FFFFFF">
+<tspan x="301" >新增模板</tspan>
+</text>
+</g>
+<g id="g_26_保存当前编排为新模板">
+<rect x="366" y="138" width="186" height="32" rx="5" fill="#DCFCE7" stroke="#BBF7D0" stroke-width="1"/>
+<text x="459" y="158.2" text-anchor="middle" font-size="12" fill="#16A34A">
+<tspan x="459" >保存当前编排为新模板</tspan>
+</text>
+</g>
+<g id="g_27_修改">
+<rect x="562" y="138" width="76" height="32" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="600" y="158.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="600" >修改</tspan>
+</text>
+</g>
+<g id="g_28_删除">
+<rect x="646" y="138" width="76" height="32" rx="5" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+<text x="684" y="158.2" text-anchor="middle" font-size="12" fill="#EF4444">
+<tspan x="684" >删除</tspan>
+</text>
+</g>
+<g id="g_29_block">
+<rect x="228" y="196" width="1192" height="330" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_30___ID_______模板编码_">
+<rect x="246" y="212" width="1156" height="38" rx="6" fill="#E6F4F1" />
+<text x="255" y="235.2" text-anchor="start" font-size="12" fill="#1E293B" font-weight="700">
+<tspan x="255" >  ID       模板编码             模板名称                        步骤数     零 Mock 实测     状态       行内操作</tspan>
+</text>
+</g>
+<g id="g_31_block">
+<rect x="246" y="258" width="1156" height="74" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_32_1">
+<rect x="258" y="268" width="40" height="22" rx="0" fill="none" />
+<text x="267" y="283.6" text-anchor="start" font-size="13" fill="#1E293B" font-weight="700">
+<tspan x="267" >1</tspan>
+</text>
+</g>
+<g id="g_33_TPL_DEMO_001">
+<rect x="310" y="268" width="150" height="22" rx="0" fill="none" />
+<text x="319" y="283.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="319" >TPL_DEMO_001</tspan>
+</text>
+</g>
+<g id="g_34_A点_避障_B点_停车_拍照">
+<rect x="468" y="266" width="250" height="24" rx="0" fill="none" />
+<text x="477" y="282.6" text-anchor="start" font-size="13" fill="#1E293B" font-weight="700">
+<tspan x="477" >A点→避障→B点→停车→拍照</tspan>
+</text>
+</g>
+<g id="g_35_实测物理完成耗时_29_11">
+<rect x="468" y="296" width="250" height="20" rx="0" fill="none" />
+<text x="477" y="309.9" text-anchor="start" font-size="11" fill="#64748B">
+<tspan x="477" >实测物理完成耗时 29.11s</tspan>
+</text>
+</g>
+<g id="g_36_5_步">
+<rect x="742" y="270" width="70" height="22" rx="0" fill="none" />
+<text x="751" y="285.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="751" >5 步</tspan>
+</text>
+</g>
+<g id="g_37_已启用">
+<rect x="842" y="268" width="66" height="24" rx="12" fill="#DCFCE7" />
+<text x="875" y="283.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="875" >已启用</tspan>
+</text>
+</g>
+<g id="g_38_加载到编排">
+<rect x="930" y="270" width="88" height="30" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="974" y="289.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="974" >加载到编排</tspan>
+</text>
+</g>
+<g id="g_39_下发任务">
+<rect x="1026" y="270" width="88" height="30" rx="5" fill="#2563EB" stroke="#2563EB" stroke-width="1"/>
+<text x="1070" y="289.2" text-anchor="middle" font-size="12" fill="#FFFFFF">
+<tspan x="1070" >下发任务</tspan>
+</text>
+</g>
+<g id="g_40_编辑">
+<rect x="1122" y="270" width="68" height="30" rx="5" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1"/>
+<text x="1156" y="289.2" text-anchor="middle" font-size="12" fill="#D97706">
+<tspan x="1156" >编辑</tspan>
+</text>
+</g>
+<g id="g_41_删除">
+<rect x="1198" y="270" width="68" height="30" rx="5" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+<text x="1232" y="289.2" text-anchor="middle" font-size="12" fill="#EF4444">
+<tspan x="1232" >删除</tspan>
+</text>
+</g>
+<g id="g_42_最近一次零_Mock_实测_">
+<rect x="258" y="306" width="600" height="20" rx="0" fill="none" />
+<text x="267" y="319.9" text-anchor="start" font-size="11" fill="#64748B">
+<tspan x="267" >最近一次零 Mock 实测：A点→避障→B点→停车→拍照 → completed 100%（见课程设计报告测试章节）</tspan>
+</text>
+</g>
+<g id="g_43_block">
+<rect x="246" y="342" width="1156" height="74" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_44_2">
+<rect x="258" y="352" width="40" height="22" rx="0" fill="none" />
+<text x="267" y="367.6" text-anchor="start" font-size="13" fill="#1E293B" font-weight="700">
+<tspan x="267" >2</tspan>
+</text>
+</g>
+<g id="g_45_TPL_PATROL_002">
+<rect x="310" y="352" width="150" height="22" rx="0" fill="none" />
+<text x="319" y="367.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="319" >TPL_PATROL_002</tspan>
+</text>
+</g>
+<g id="g_46_日常定点巡检">
+<rect x="468" y="350" width="250" height="24" rx="0" fill="none" />
+<text x="477" y="366.6" text-anchor="start" font-size="13" fill="#1E293B" font-weight="700">
+<tspan x="477" >日常定点巡检</tspan>
+</text>
+</g>
+<g id="g_47_实测物理完成耗时_14_81">
+<rect x="468" y="380" width="250" height="20" rx="0" fill="none" />
+<text x="477" y="393.9" text-anchor="start" font-size="11" fill="#64748B">
+<tspan x="477" >实测物理完成耗时 14.81s</tspan>
+</text>
+</g>
+<g id="g_48_4_步">
+<rect x="742" y="354" width="70" height="22" rx="0" fill="none" />
+<text x="751" y="369.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="751" >4 步</tspan>
+</text>
+</g>
+<g id="g_49_已启用">
+<rect x="842" y="352" width="66" height="24" rx="12" fill="#DCFCE7" />
+<text x="875" y="367.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="875" >已启用</tspan>
+</text>
+</g>
+<g id="g_50_加载到编排">
+<rect x="930" y="354" width="88" height="30" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="974" y="373.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="974" >加载到编排</tspan>
+</text>
+</g>
+<g id="g_51_下发任务">
+<rect x="1026" y="354" width="88" height="30" rx="5" fill="#2563EB" stroke="#2563EB" stroke-width="1"/>
+<text x="1070" y="373.2" text-anchor="middle" font-size="12" fill="#FFFFFF">
+<tspan x="1070" >下发任务</tspan>
+</text>
+</g>
+<g id="g_52_编辑">
+<rect x="1122" y="354" width="68" height="30" rx="5" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1"/>
+<text x="1156" y="373.2" text-anchor="middle" font-size="12" fill="#D97706">
+<tspan x="1156" >编辑</tspan>
+</text>
+</g>
+<g id="g_53_删除">
+<rect x="1198" y="354" width="68" height="30" rx="5" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+<text x="1232" y="373.2" text-anchor="middle" font-size="12" fill="#EF4444">
+<tspan x="1232" >删除</tspan>
+</text>
+</g>
+<g id="g_54_最近一次零_Mock_实测_">
+<rect x="258" y="390" width="600" height="20" rx="0" fill="none" />
+<text x="267" y="403.9" text-anchor="start" font-size="11" fill="#64748B">
+<tspan x="267" >最近一次零 Mock 实测：日常定点巡检 → completed 100%（见课程设计报告测试章节）</tspan>
+</text>
+</g>
+<g id="g_55_block">
+<rect x="246" y="426" width="1156" height="74" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_56_3">
+<rect x="258" y="436" width="40" height="22" rx="0" fill="none" />
+<text x="267" y="451.6" text-anchor="start" font-size="13" fill="#1E293B" font-weight="700">
+<tspan x="267" >3</tspan>
+</text>
+</g>
+<g id="g_57_TPL_CHARGE_003">
+<rect x="310" y="436" width="150" height="22" rx="0" fill="none" />
+<text x="319" y="451.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="319" >TPL_CHARGE_003</tspan>
+</text>
+</g>
+<g id="g_58_低电回充补能流程">
+<rect x="468" y="434" width="250" height="24" rx="0" fill="none" />
+<text x="477" y="450.6" text-anchor="start" font-size="13" fill="#1E293B" font-weight="700">
+<tspan x="477" >低电回充补能流程</tspan>
+</text>
+</g>
+<g id="g_59_实测物理完成耗时_20_39">
+<rect x="468" y="464" width="250" height="20" rx="0" fill="none" />
+<text x="477" y="477.9" text-anchor="start" font-size="11" fill="#64748B">
+<tspan x="477" >实测物理完成耗时 20.39s</tspan>
+</text>
+</g>
+<g id="g_60_3_步">
+<rect x="742" y="438" width="70" height="22" rx="0" fill="none" />
+<text x="751" y="453.2" text-anchor="start" font-size="12" fill="#1E293B">
+<tspan x="751" >3 步</tspan>
+</text>
+</g>
+<g id="g_61_已启用">
+<rect x="842" y="436" width="66" height="24" rx="12" fill="#DCFCE7" />
+<text x="875" y="451.9" text-anchor="middle" font-size="11" fill="#16A34A">
+<tspan x="875" >已启用</tspan>
+</text>
+</g>
+<g id="g_62_加载到编排">
+<rect x="930" y="438" width="88" height="30" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="974" y="457.2" text-anchor="middle" font-size="12" fill="#1E293B">
+<tspan x="974" >加载到编排</tspan>
+</text>
+</g>
+<g id="g_63_下发任务">
+<rect x="1026" y="438" width="88" height="30" rx="5" fill="#2563EB" stroke="#2563EB" stroke-width="1"/>
+<text x="1070" y="457.2" text-anchor="middle" font-size="12" fill="#FFFFFF">
+<tspan x="1070" >下发任务</tspan>
+</text>
+</g>
+<g id="g_64_编辑">
+<rect x="1122" y="438" width="68" height="30" rx="5" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1"/>
+<text x="1156" y="457.2" text-anchor="middle" font-size="12" fill="#D97706">
+<tspan x="1156" >编辑</tspan>
+</text>
+</g>
+<g id="g_65_删除">
+<rect x="1198" y="438" width="68" height="30" rx="5" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+<text x="1232" y="457.2" text-anchor="middle" font-size="12" fill="#EF4444">
+<tspan x="1232" >删除</tspan>
+</text>
+</g>
+<g id="g_66_最近一次零_Mock_实测_">
+<rect x="258" y="474" width="600" height="20" rx="0" fill="none" />
+<text x="267" y="487.9" text-anchor="start" font-size="11" fill="#64748B">
+<tspan x="267" >最近一次零 Mock 实测：低电回充补能流程 → completed 100%（见课程设计报告测试章节）</tspan>
+</text>
+</g>
+<g id="g_67_block">
+<rect x="228" y="542" width="1192" height="250" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+</g>
+<g id="g_68_模板使用与状态流转说明">
+<rect x="246" y="556" width="360" height="24" rx="0" fill="none" />
+<text x="255" y="573.3" text-anchor="start" font-size="15" fill="#1E293B" font-weight="700">
+<tspan x="255" >模板使用与状态流转说明</tspan>
+</text>
+</g>
+<g id="g_69___下发_POST__api_t">
+<rect x="250" y="596" width="330" height="64" rx="6" fill="#EFF6FF" />
+<text x="259" y="624.3" text-anchor="start" font-size="12" fill="#2563EB">
+<tspan x="259" >① 下发：POST /api/tasks/dispatch</tspan>
+<tspan x="259" dy="15.8">后端发布 /task_chain/command</tspan>
+</text>
+</g>
+<g id="g_70___车端闭环执行_按航点速度环驱">
+<rect x="610" y="596" width="330" height="64" rx="6" fill="#EFF6FF" />
+<text x="619" y="624.3" text-anchor="start" font-size="12" fill="#2563EB">
+<tspan x="619" >② 车端闭环执行：按航点速度环驱动</tspan>
+<tspan x="619" dy="15.8">进度经 /task_chain/status 4Hz 回报</tspan>
+</text>
+</g>
+<g id="g_71___完成_状态_complete">
+<rect x="970" y="596" width="430" height="64" rx="6" fill="#DCFCE7" />
+<text x="979" y="624.3" text-anchor="start" font-size="12" fill="#16A34A">
+<tspan x="979" >③ 完成：状态 completed 100%</tspan>
+<tspan x="979" dy="15.8">photo 步骤抓真实前视 JPEG 落盘</tspan>
+</text>
+</g>
+<g id="g_72_异常分支_导航单目标超过_4">
+<rect x="250" y="680" width="1150" height="26" rx="0" fill="none" />
+<text x="259" y="697.2" text-anchor="start" font-size="12" fill="#EF4444">
+<tspan x="259" >异常分支：导航单目标超过 45s 未完成 → status=error，前端弹出「任务执行失败」框显示剩余距离原因并记录失败日志（新打开页面不重弹旧 error）。</tspan>
+</text>
+</g>
+<g id="g_73_补能特性_charge_步骤">
+<rect x="250" y="720" width="1150" height="26" rx="0" fill="none" />
+<text x="259" y="737.2" text-anchor="start" font-size="12" fill="#64748B">
+<tspan x="259" >补能特性：charge 步骤在对接工位期间向物理电池模型发布真实充电请求，使 SoC 库仑积分真实上升直至高于低电阈值（上限 18s 保护）。</tspan>
+</text>
+</g>
+</svg>

@@ -143,7 +143,8 @@
       <joint name="left_wheel_joint" type="revolute">
         <parent>base_link</parent>
         <child>left_wheel_link</child>
-        <axis><xyz>0 0 1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
+        <!-- 轴方向取 -Z（轮轴局部 roll=+90° 后 +Z 朝 -Y，实测 +axis 会导致线/角速度与 DiffDrive 约定反相） -->
+        <axis><xyz>0 0 -1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
       </joint>
 
       <!-- 右驱动轮 -->
@@ -158,7 +159,8 @@
       <joint name="right_wheel_joint" type="revolute">
         <parent>base_link</parent>
         <child>right_wheel_link</child>
-        <axis><xyz>0 0 1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
+        <!-- 轴方向取 -Z（轮轴局部 roll=+90° 后 +Z 朝 -Y，实测 +axis 会导致线/角速度与 DiffDrive 约定反相） -->
+        <axis><xyz>0 0 -1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
       </joint>
 
       <!-- 后支撑万向球轮（低摩擦球体防翻车） -->

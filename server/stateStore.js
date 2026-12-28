@@ -1,4 +1,5 @@
 // 真实遥测状态聚合器：仅由真实收到的 ROS 消息更新，不生成任何随机或内置假遥测
+import { resolveFusedPose, yawFromQuat } from './geoPose.js'
 
 function yawFromQuaternion(q) {
   if (!q) return 0
@@ -88,6 +89,7 @@ export function createStateStore() {
         wx: Number(msg.angular_velocity?.x) || 0,
         wy: Number(msg.angular_velocity?.y) || 0,
         wz: Number(msg.angular_velocity?.z) || 0,
+        yaw: yawFromQuat(msg.orientation),
         at: now,
       }
     } else if (topic === '/scan') {
@@ -134,9 +136,17 @@ export function createStateStore() {
   }
 
   function currentPose() {
-    // 控制/规划/轨迹统一在里程计 odom 坐标系下（与 mission_runner 导航所用 /odom 完全同源），
-    // 避免 SLAM 扫描匹配修正（map 系）跳变时控制目标点与车端里程计坐标系错位十几米；无 odom 才回退 amcl。
-    if (s.odom) return s.odom
+    // 优先使用新鲜 GNSS + IMU 航向解算场地世界位姿（消除球轮打滑导致的轮式里程计累计漂移），
+    // GNSS 不可用时回退 /odom，保证车端 drive_toward、控制回显与规划坐标同源。
+    const fused = resolveFusedPose({
+      gps: s.gps, imuYaw: s.imu?.yaw, imuAt: s.imu?.at, odom: s.odom, nowMs: Date.now(),
+    })
+    if (fused) {
+      if (fused.source === 'gnss_imu' && s.odom) {
+        return { ...fused, vx: s.odom.vx, vy: s.odom.vy, wz: s.odom.wz, at: s.gps.at }
+      }
+      return fused
+    }
     if (s.amcl) return s.amcl
     return { x: 0, y: 0, theta: 0 }
   }
