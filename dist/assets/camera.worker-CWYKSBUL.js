@@ -1,0 +1,1 @@
+(function(){"use strict";const a=66.66666666666667;let e=0;self.onmessage=s=>{const{type:n,data:o}=s.data;if(n!=="frame")return;const t=Date.now();if(t-e<a){self.postMessage({type:"dropped"});return}e=t;const r="data:image/jpeg;base64,"+o;self.postMessage({type:"frame-ready",data:r})}})();

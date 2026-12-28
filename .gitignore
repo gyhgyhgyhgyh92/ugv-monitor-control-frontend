@@ -1,0 +1,7 @@
+node_modules/
+.env.local
+mock-server/data/
+mock-server/media/rtmp-relay/
+test-results/
+playwright-report/
+*.log

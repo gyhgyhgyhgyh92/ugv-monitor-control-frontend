@@ -1,0 +1,24 @@
+{
+  "worldName": "ugv_world",
+  "originLat": 31.2304,
+  "originLng": 121.4737,
+  "startPose": { "x": -4.0, "y": 0.0, "yaw": 0.0 },
+  "field": { "widthX": 20.0, "depthY": 16.0 },
+  "obstacles": [
+    { "name": "obs_box_1", "x": 0.5, "y": -1.2, "w": 0.8, "d": 0.8 },
+    { "name": "obs_box_2", "x": -1.0, "y": 3.5, "w": 0.8, "d": 0.8 },
+    { "name": "obs_box_3", "x": 4.5, "y": -3.0, "w": 0.8, "d": 0.8 },
+    { "name": "vision_target_block", "x": -0.5, "y": 0.0, "w": 0.5, "d": 0.5 }
+  ],
+  "camera": { "topic": "/camera/image_raw", "width": 640, "height": 360, "targetUpdateRate": 10 },
+  "batteryModel": {
+    "initialSoc": 0.85,
+    "capacityWh": 12.0,
+    "idlePowerW": 6.0,
+    "linearPowerWPerMps": 18.0,
+    "angularPowerWPerRad": 6.0,
+    "voltageFull": 25.2,
+    "voltageEmpty": 21.0
+  },
+  "environment": { "temperature": 24.0, "humidity": 52.0, "pressure": 1013.25 }
+}

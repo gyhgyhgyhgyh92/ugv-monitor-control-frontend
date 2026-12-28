@@ -1,0 +1,15 @@
+{
+  "name": "ugv-real-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "无人车监控系统真实后端服务（直连 ROS2/rosbridge + SQLite，无任何模拟车辆与预填业务数据）",
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "start": "node --no-warnings index.js"
+  },
+  "dependencies": {
+    "express": "4.21.2",
+    "ws": "8.18.0"
+  }
+}

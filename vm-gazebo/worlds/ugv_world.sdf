@@ -1,0 +1,294 @@
+<?xml version="1.0" ?>
+<sdf version="1.9">
+  <world name="ugv_world">
+    <!-- Gazebo Fortress (Ignition Gazebo 6) 世界系统插件：命名空间 ignition::gazebo::systems.* -->
+    <physics type="ode">
+      <max_step_size>0.004</max_step_size>
+      <real_time_update_rate>250</real_time_update_rate>
+    </physics>
+    <plugin filename="ignition-gazebo-physics-system" name="ignition::gazebo::systems::Physics"/>
+    <plugin filename="ignition-gazebo-user-commands-system" name="ignition::gazebo::systems::UserCommands"/>
+    <plugin filename="ignition-gazebo-scene-broadcaster-system" name="ignition::gazebo::systems::SceneBroadcaster"/>
+    <plugin filename="ignition-gazebo-sensors-system" name="ignition::gazebo::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="ignition-gazebo-imu-system" name="ignition::gazebo::systems::Imu"/>
+    <plugin filename="ignition-gazebo-navsat-system" name="ignition::gazebo::systems::NavSat"/>
+
+    <gravity>0 0 -9.8</gravity>
+    <magnetic_field>6e-06 2.3e-05 -4.2e-05</magnetic_field>
+    <atmosphere type="adiabatic">
+      <temperature>297.15</temperature>
+      <pressure>101325</pressure>
+    </atmosphere>
+    <spherical_coordinates>
+      <surface_model>EARTH_WGS84</surface_model>
+      <latitude_deg>31.2304</latitude_deg>
+      <longitude_deg>121.4737</longitude_deg>
+      <elevation>12.5</elevation>
+      <heading_deg>0</heading_deg>
+    </spherical_coordinates>
+    <!-- 关闭实时阴影减轻 VM 软渲染负担，提高相机出帧率 -->
+    <scene>
+      <ambient>0.65 0.65 0.65 1</ambient>
+      <background>0.6 0.7 0.8 1</background>
+      <shadows>false</shadows>
+    </scene>
+
+    <light name="sun" type="directional">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.4 -0.5 -1</direction>
+    </light>
+
+    <!-- 地面：深灰色，便于相机与雷达区分 -->
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>40 40</size></plane></geometry>
+          <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>40 40</size></plane></geometry>
+          <material><ambient>0.32 0.34 0.36 1</ambient><diffuse>0.42 0.44 0.46 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 场地边界墙：20m (x) × 16m (y)，坐标与 world_layout.json 一致 -->
+    <model name="wall_north"><static>true</static><pose>0 8 0.5 0 0 0</pose><link name="link">
+      <collision name="c"><geometry><box><size>20.4 0.2 1.0</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>20.4 0.2 1.0</size></box></geometry><material><ambient>0.7 0.7 0.7 1</ambient><diffuse>0.8 0.8 0.8 1</diffuse></material></visual>
+    </link></model>
+    <model name="wall_south"><static>true</static><pose>0 -8 0.5 0 0 0</pose><link name="link">
+      <collision name="c"><geometry><box><size>20.4 0.2 1.0</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>20.4 0.2 1.0</size></box></geometry><material><ambient>0.7 0.7 0.7 1</ambient><diffuse>0.8 0.8 0.8 1</diffuse></material></visual>
+    </link></model>
+    <model name="wall_east"><static>true</static><pose>10 0 0.5 0 0 0</pose><link name="link">
+      <collision name="c"><geometry><box><size>0.2 16.4 1.0</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>0.2 16.4 1.0</size></box></geometry><material><ambient>0.7 0.7 0.7 1</ambient><diffuse>0.8 0.8 0.8 1</diffuse></material></visual>
+    </link></model>
+    <model name="wall_west"><static>true</static><pose>-10 0 0.5 0 0 0</pose><link name="link">
+      <collision name="c"><geometry><box><size>0.2 16.4 1.0</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>0.2 16.4 1.0</size></box></geometry><material><ambient>0.7 0.7 0.7 1</ambient><diffuse>0.8 0.8 0.8 1</diffuse></material></visual>
+    </link></model>
+
+    <!-- 静态障碍物箱（位置与 world_layout.json 一致） -->
+    <model name="obs_box_1"><static>true</static><pose>0.5 -1.2 0.4 0 0 0</pose><link name="link">
+      <collision name="c"><geometry><box><size>0.8 0.8 0.8</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>0.8 0.8 0.8</size></box></geometry><material><ambient>0.75 0.2 0.15 1</ambient><diffuse>0.85 0.25 0.2 1</diffuse></material></visual>
+    </link></model>
+    <model name="obs_box_2"><static>true</static><pose>-1.0 3.5 0.4 0 0 0</pose><link name="link">
+      <collision name="c"><geometry><box><size>0.8 0.8 0.8</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>0.8 0.8 0.8</size></box></geometry><material><ambient>0.2 0.55 0.2 1</ambient><diffuse>0.25 0.7 0.25 1</diffuse></material></visual>
+    </link></model>
+    <model name="obs_box_3"><static>true</static><pose>4.5 -3.0 0.4 0 0 0</pose><link name="link">
+      <collision name="c"><geometry><box><size>0.8 0.8 0.8</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>0.8 0.8 0.8</size></box></geometry><material><ambient>0.2 0.55 0.2 1</ambient><diffuse>0.25 0.7 0.25 1</diffuse></material></visual>
+    </link></model>
+
+    <!-- 视觉目标块：高饱和纯蓝色箱体（供前视相机 RGB 阈值分割识别目标框并支持视觉跟随） -->
+    <model name="vision_target_block">
+      <static>true</static>
+      <pose>-0.5 0 0.35 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.5 0.5 0.7</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.5 0.5 0.7</size></box></geometry>
+          <material><ambient>0.05 0.25 1.0 1</ambient><diffuse>0.05 0.35 1.0 1</diffuse><specular>0.05 0.05 0.1 1</specular><emissive>0.02 0.12 0.45 1</emissive></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 差速物理小车：内嵌模型，零外部模型路径依赖 -->
+    <model name="ugv_car">
+      <pose>-4 0 0.185 0 0 0</pose>
+      <link name="base_link">
+        <inertial>
+          <pose>-0.06 0 0 0 0 0</pose>
+          <mass>15.0</mass>
+          <inertia>
+            <ixx>0.25</ixx><iyy>0.35</iyy><izz>0.4</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="chassis_collision">
+          <geometry><box><size>0.5 0.36 0.18</size></box></geometry>
+          <surface><friction><ode><mu>0.6</mu><mu2>0.6</mu2></ode></friction></surface>
+        </collision>
+        <visual name="chassis_visual">
+          <geometry><box><size>0.5 0.36 0.18</size></box></geometry>
+          <material><ambient>0.85 0.65 0.1 1</ambient><diffuse>0.95 0.75 0.12 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- 左驱动轮：局部 y 正方向，圆柱轴向沿 y 旋转 90 度 -->
+      <link name="left_wheel_link">
+        <pose>0 0.21 -0.08 1.5707963 0 0</pose>
+        <inertial><mass>1.0</mass><inertia><ixx>0.005</ixx><iyy>0.005</iyy><izz>0.005</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+        <collision name="c"><geometry><sphere><radius>0.1</radius></sphere></geometry>
+          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface>
+        </collision>
+        <visual name="v"><geometry><cylinder><radius>0.1</radius><length>0.04</length></cylinder></geometry><material><ambient>0.12 0.12 0.12 1</ambient><diffuse>0.2 0.2 0.2 1</diffuse></material></visual>
+      </link>
+      <joint name="left_wheel_joint" type="revolute">
+        <parent>base_link</parent>
+        <child>left_wheel_link</child>
+        <axis><xyz>0 0 1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
+      </joint>
+
+      <!-- 右驱动轮 -->
+      <link name="right_wheel_link">
+        <pose>0 -0.21 -0.08 1.5707963 0 0</pose>
+        <inertial><mass>1.0</mass><inertia><ixx>0.005</ixx><iyy>0.005</iyy><izz>0.005</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+        <collision name="c"><geometry><sphere><radius>0.1</radius></sphere></geometry>
+          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface>
+        </collision>
+        <visual name="v"><geometry><cylinder><radius>0.1</radius><length>0.04</length></cylinder></geometry><material><ambient>0.12 0.12 0.12 1</ambient><diffuse>0.2 0.2 0.2 1</diffuse></material></visual>
+      </link>
+      <joint name="right_wheel_joint" type="revolute">
+        <parent>base_link</parent>
+        <child>right_wheel_link</child>
+        <axis><xyz>0 0 1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
+      </joint>
+
+      <!-- 后支撑万向球轮（低摩擦球体防翻车） -->
+      <link name="caster_link">
+        <pose>-0.18 0 -0.135 0 0 0</pose>
+        <inertial><mass>0.3</mass><inertia><ixx>0.0005</ixx><iyy>0.0005</iyy><izz>0.0005</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+        <collision name="c"><geometry><sphere><radius>0.045</radius></sphere></geometry>
+          <surface><friction><ode><mu>0.05</mu><mu2>0.05</mu2></ode></friction></surface>
+        </collision>
+      </link>
+      <joint name="caster_joint" type="ball">
+        <parent>base_link</parent><child>caster_link</child>
+      </joint>
+
+      <!-- 雷达、相机与测距传感器挂点 -->
+      <link name="lidar_link">
+        <pose>0.05 0 0.13 0 0 0</pose>
+        <inertial><mass>0.2</mass><inertia><ixx>0.0001</ixx><iyy>0.0001</iyy><izz>0.0001</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+        <sensor name="lidar" type="gpu_lidar">
+          <topic>/ugv/scan</topic>
+          <update_rate>10</update_rate>
+          <always_on>1</always_on>
+          <visualize>false</visualize>
+          <lidar>
+            <scan><horizontal><samples>360</samples><resolution>1</resolution><min_angle>-3.14159</min_angle><max_angle>3.14159</max_angle></horizontal></scan>
+            <range><min>0.12</min><max>12.0</max><resolution>0.01</resolution></range>
+          </lidar>
+        </sensor>
+      </link>
+      <joint name="lidar_joint" type="fixed"><parent>base_link</parent><child>lidar_link</child></joint>
+
+      <!-- 毫米波测距（窄波束物理射线） -->
+      <link name="radar_link">
+        <pose>0.26 0 0.04 0 0 0</pose>
+        <inertial><mass>0.05</mass><inertia><ixx>1e-5</ixx><iyy>1e-5</iyy><izz>1e-5</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+        <sensor name="radar_ray" type="gpu_lidar">
+          <topic>/ugv/radar_raw</topic>
+          <update_rate>15</update_rate>
+          <always_on>1</always_on>
+          <visualize>false</visualize>
+          <lidar>
+            <scan><horizontal><samples>3</samples><resolution>1</resolution><min_angle>-0.08</min_angle><max_angle>0.08</max_angle></horizontal></scan>
+            <range><min>0.1</min><max>20.0</max><resolution>0.005</resolution></range>
+          </lidar>
+        </sensor>
+      </link>
+      <joint name="radar_joint" type="fixed"><parent>base_link</parent><child>radar_link</child></joint>
+
+      <!-- 超声波测距（窄波束物理射线） -->
+      <link name="ultra_link">
+        <pose>0.26 0.1 0.02 0 0 0</pose>
+        <inertial><mass>0.05</mass><inertia><ixx>1e-5</ixx><iyy>1e-5</iyy><izz>1e-5</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+        <sensor name="ultra_ray" type="gpu_lidar">
+          <topic>/ugv/ultra_raw</topic>
+          <update_rate>15</update_rate>
+          <always_on>1</always_on>
+          <visualize>false</visualize>
+          <lidar>
+            <scan><horizontal><samples>3</samples><resolution>1</resolution><min_angle>-0.06</min_angle><max_angle>0.06</max_angle></horizontal></scan>
+            <range><min>0.05</min><max>4.0</max><resolution>0.005</resolution></range>
+          </lidar>
+        </sensor>
+      </link>
+      <joint name="ultra_joint" type="fixed"><parent>base_link</parent><child>ultra_link</child></joint>
+
+      <!-- 物理 IMU 传感器 -->
+      <link name="imu_link">
+        <pose>0 0 0.05 0 0 0</pose>
+        <inertial><mass>0.02</mass><inertia><ixx>1e-6</ixx><iyy>1e-6</iyy><izz>1e-6</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+        <sensor name="imu" type="imu">
+          <topic>/ugv/imu</topic>
+          <update_rate>30</update_rate>
+          <always_on>1</always_on>
+          <imu/>
+        </sensor>
+      </link>
+      <joint name="imu_joint" type="fixed"><parent>base_link</parent><child>imu_link</child></joint>
+
+      <!-- 物理卫星定位传感器（navsat）：由世界球面坐标模型解算真实经纬度/海拔 -->
+      <link name="gps_link">
+        <pose>-0.05 0 0.15 0 0 0</pose>
+        <inertial><mass>0.02</mass><inertia><ixx>1e-6</ixx><iyy>1e-6</iyy><izz>1e-6</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+        <sensor name="navsat" type="navsat">
+          <topic>/ugv/navsat</topic>
+          <update_rate>5</update_rate>
+          <navsat/>
+        </sensor>
+      </link>
+      <joint name="gps_joint" type="fixed"><parent>base_link</parent><child>gps_link</child></joint>
+
+      <!-- 1 路前视物理相机（640×360，软渲染实测帧率如实记录） -->
+      <link name="camera_link">
+        <pose>0.25 0 0.14 0 -0.22 0</pose>
+        <inertial><mass>0.1</mass><inertia><ixx>0.0001</ixx><iyy>0.0001</iyy><izz>0.0001</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+        <sensor name="front_camera" type="camera">
+          <topic>/ugv/camera</topic>
+          <update_rate>10</update_rate>
+          <always_on>1</always_on>
+          <visualize>false</visualize>
+          <camera>
+            <horizontal_fov>1.15</horizontal_fov>
+            <image><width>640</width><height>360</height><format>R8G8B8</format><anti_aliasing>1</anti_aliasing></image>
+            <clip><near>0.05</near><far>35</far></clip>
+            <noise><type>gaussian</type><mean>0.0</mean><stddev>0.008</stddev></noise>
+          </camera>
+        </sensor>
+      </link>
+      <joint name="camera_joint" type="fixed"><parent>base_link</parent><child>camera_link</child></joint>
+
+      <!-- 差速驱动系统插件（Fortress 命名空间与库名）：绝对 Gazebo 话题名避免模型前缀歧义 -->
+      <plugin filename="ignition-gazebo-diff-drive-system" name="ignition::gazebo::systems::DiffDrive">
+        <left_joint>left_wheel_joint</left_joint>
+        <right_joint>right_wheel_joint</right_joint>
+        <wheel_separation>0.42</wheel_separation>
+        <wheel_radius>0.1</wheel_radius>
+        <topic>/ugv/cmd_vel</topic>
+        <odom_topic>/ugv/odom</odom_topic>
+        <tf_topic>/ugv/tf</tf_topic>
+        <frame_id>odom</frame_id>
+        <child_frame_id>base_link</child_frame_id>
+        <odom_publish_frequency>30</odom_publish_frequency>
+        <max_linear_acceleration>5.0</max_linear_acceleration>
+        <min_linear_acceleration>-5.0</min_linear_acceleration>
+        <max_angular_acceleration>3.0</max_angular_acceleration>
+        <min_angular_acceleration>-3.0</min_angular_acceleration>
+        <max_linear_velocity>5.0</max_linear_velocity>
+        <min_linear_velocity>-5.0</min_linear_velocity>
+        <max_angular_velocity>2.0</max_angular_velocity>
+        <min_angular_velocity>-2.0</min_angular_velocity>
+      </plugin>
+    </model>
+  </world>
+</sdf>
