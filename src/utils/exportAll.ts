@@ -1,4 +1,3 @@
-import JSZip from 'jszip'
 import { toCsvText } from '@/utils/csv'
 import { downloadCsv, downloadBlob } from '@/utils/download'
 import { downloadExcel, type ExportColumn } from '@/utils/exportExcel'
@@ -46,6 +45,7 @@ export async function exportCsvBundleZip(
   filename: string,
   bundles: { filename: string; columns: ExportColumnSpec[]; rows: any[] }[],
 ): Promise<void> {
+  const { default: JSZip } = await import('jszip')
   const zip = new JSZip()
   const dateTag = formatDateTime(Date.now(), 'YYYYMMDD_HHmmss')
   for (const b of bundles) {

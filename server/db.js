@@ -152,39 +152,48 @@ export function createDatabase({ dbPath }) {
   const insertTrack = (row) =>
     db.prepare('INSERT INTO history_track (ts, lng, lat, source, speedKmh, battery, mode) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .run(row.ts, row.lng, row.lat, row.source, row.speedKmh, row.battery, row.mode)
-  const queryTrack = (from, to, maxPoints = 3000) => {
-    let sql = 'SELECT ts, lng, lat, source, speedKmh, battery, mode FROM history_track'
-    const params = []
+  // 共用 SQL 内等步抽样：只在 JS 里计算行号下标（O(maxPoints) 整数内存），绝不用 .all() 把全表拉进内存
+  const querySampledRows = ({ table, selectCols, from, to, maxPoints }) => {
+    const cap = Math.min(10000, Math.max(2, Math.floor(Number(maxPoints) || 3000)))
     const cond = []
+    const params = []
     if (from !== undefined) { cond.push('ts >= ?'); params.push(from) }
     if (to !== undefined) { cond.push('ts <= ?'); params.push(to) }
-    if (cond.length) sql += ' WHERE ' + cond.join(' AND ')
-    sql += ' ORDER BY ts ASC'
-    const all = db.prepare(sql).all(...params)
-    const cap = Math.max(2, Number(maxPoints) || 3000)
-    if (all.length <= cap) return all
-    const out = []
-    for (let i = 0; i < cap; i++) out.push(all[Math.floor((i * (all.length - 1)) / (cap - 1))])
-    return out
+    const where = cond.length ? ' WHERE ' + cond.join(' AND ') : ''
+    const total = Number(db.prepare(`SELECT COUNT(*) AS c FROM ${table}${where}`).get(...params).c)
+    if (total === 0) return []
+    if (total <= cap) {
+      return db.prepare(`SELECT ${selectCols} FROM ${table}${where} ORDER BY ts ASC LIMIT ?`).all(...params, cap)
+    }
+    const pickSet = new Set()
+    for (let i = 0; i < cap; i++) pickSet.add(Math.floor((i * (total - 1)) / (cap - 1)) + 1)
+    const picks = Array.from(pickSet).sort((a, b) => a - b)
+    const placeholders = picks.map(() => '?').join(',')
+    const innerCols = selectCols === 'json' ? 'ts, json' : selectCols
+    return db.prepare(`SELECT ${selectCols} FROM (SELECT ${innerCols}, ROW_NUMBER() OVER (ORDER BY ts ASC) AS rn FROM ${table}${where}) WHERE rn IN (${placeholders}) ORDER BY ts ASC`).all(...params, ...picks)
   }
+
+  const queryTrack = (from, to, maxPoints = 3000) =>
+    querySampledRows({ table: 'history_track', selectCols: 'ts, lng, lat, source, speedKmh, battery, mode', from, to, maxPoints })
   const countTrack = () => db.prepare('SELECT COUNT(*) AS c FROM history_track').get().c
 
   const insertSensor = (row) =>
     db.prepare('INSERT INTO history_sensor (ts, temperature, json) VALUES (?, ?, ?)').run(row.ts, row.temperature ?? null, JSON.stringify(row))
-  const querySensor = (from, to, maxPoints = 3000) => {
-    let sql = 'SELECT json FROM history_sensor'
-    const params = []
-    const cond = []
-    if (from !== undefined) { cond.push('ts >= ?'); params.push(from) }
-    if (to !== undefined) { cond.push('ts <= ?'); params.push(to) }
-    if (cond.length) sql += ' WHERE ' + cond.join(' AND ')
-    sql += ' ORDER BY ts ASC'
-    const rows = db.prepare(sql).all(...params).map((r) => JSON.parse(r.json))
-    const cap = Math.max(2, Number(maxPoints) || 3000)
-    if (rows.length <= cap) return rows
-    const out = []
-    for (let i = 0; i < cap; i++) out.push(rows[Math.floor((i * (rows.length - 1)) / (cap - 1))])
-    return out
+  const querySensor = (from, to, maxPoints = 3000) =>
+    querySampledRows({ table: 'history_sensor', selectCols: 'json', from, to, maxPoints }).map((r) => JSON.parse(r.json))
+  const pruneHistory = (olderThanMs) => {
+    const cutoff = Number(olderThanMs)
+    if (!Number.isFinite(cutoff)) return 0
+    db.exec('BEGIN')
+    try {
+      const r1 = db.prepare('DELETE FROM history_track WHERE ts < ?').run(cutoff)
+      const r2 = db.prepare('DELETE FROM history_sensor WHERE ts < ?').run(cutoff)
+      db.exec('COMMIT')
+      return Number(r1.changes || 0) + Number(r2.changes || 0)
+    } catch (e) {
+      try { db.exec('ROLLBACK') } catch { /* ignore */ }
+      throw e
+    }
   }
   const countSensor = () => db.prepare('SELECT COUNT(*) AS c FROM history_sensor').get().c
 
@@ -217,7 +226,7 @@ export function createDatabase({ dbPath }) {
     getRules, saveRules,
     insertAlarm, updateAlarm, listAlarms, countAlarms,
     insertTrack, queryTrack, countTrack,
-    insertSensor, querySensor, countSensor,
+    insertSensor, querySensor, countSensor, pruneHistory,
     addLog, listLogs, countLogs, stats, close,
   }
 }

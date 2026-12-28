@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { loadEnv } from 'vite'
+import { resolveDevProxyTarget } from '../../vite.config'
 
 function parseLines(text: string): Record<string, string> {
   const out: Record<string, string> = {}
@@ -61,5 +62,11 @@ describe('环境变量文件优先级（防 .env.local 被模式文件空占位�
         if (v !== undefined) process.env[k] = v
       }
     }
+  })
+
+  it('external 模式默认代理到 VM rosbridge 主机而非本机 Mock，显式 VITE_DEV_PROXY_TARGET 优先', () => {
+    expect(resolveDevProxyTarget({ VITE_DATA_MODE: 'external', VITE_ROSBRIDGE_URL: 'ws://192.168.88.128:9090' })).toBe('http://192.168.88.128:3001')
+    expect(resolveDevProxyTarget({ VITE_DATA_MODE: 'external', VITE_ROSBRIDGE_URL: 'ws://192.168.88.128:9090', VITE_DEV_PROXY_TARGET: 'http://127.0.0.1:3001' })).toBe('http://127.0.0.1:3001')
+    expect(resolveDevProxyTarget({ VITE_DATA_MODE: 'mock' })).toBe('http://localhost:3001')
   })
 })

@@ -26,6 +26,18 @@ describe('零 Mock 运行代码红线', () => {
     expect(offenders).toEqual([])
   })
 
+  it('业务 pinia/views/components 不引用任何假点云生成函数', () => {
+    const root = process.cwd()
+    const offenders: string[] = []
+    for (const sub of ['src/pinia', 'src/views', 'src/components']) {
+      for (const file of walk(path.join(root, sub))) {
+        const text = fs.readFileSync(file, 'utf8')
+        if (/generateRingLidarPoints|generateUrbanScene/.test(text)) offenders.push(path.relative(root, file))
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+
   it('真实工况接口不指向 /api/sim/scenario 假注入地址', () => {
     const apiText = fs.readFileSync(path.join(process.cwd(), 'src/api/alarm.ts'), 'utf8')
     const fnMatch = apiText.match(/export function runTestCondition[\s\S]*?\n\}/)

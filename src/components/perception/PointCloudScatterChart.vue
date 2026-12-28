@@ -1,9 +1,10 @@
-<!-- 点云 ECharts 散点视图：按 mapStore 点数上限抽样绘制激光点云，并用红色菱形标注障碍物聚类中心。 -->
+<!-- 点云 ECharts 散点视图：只按 mapStore 中真实 /scan 转换点抽样绘制并用红色菱形标注障碍物聚类中心，无数据时如实空态。 -->
 <template>
   <div class="pointcloud-scatter-card">
     <div class="scatter-header">
       <strong>点云 ECharts 散点可视化（当前 {{ count }} 点）</strong>
-      <span>密度上限 {{ mapStore.pointMaxPoints }} · 红色菱形为障碍物聚类中心</span>
+      <span v-if="count > 0">密度上限 {{ mapStore.pointMaxPoints }} · 红色菱形为障碍物聚类中心</span>
+      <span v-else data-testid="pointcloud-empty-hint" class="empty-tip">等待真实激光点云数据</span>
     </div>
     <div ref="chartEl" class="scatter-chart" data-testid="pointcloud-scatter"></div>
   </div>
@@ -15,7 +16,7 @@ import type { EChartsOption } from 'echarts'
 import { useEchart } from '@/composables/useEchart'
 import { useMapStore } from '@/pinia/map'
 import { useRobotStore } from '@/pinia/robot'
-import { samplePoints, generateRingLidarPoints } from '@/utils/pointCloudSim'
+import { samplePoints } from '@/utils/pointCloudSim'
 import { clusterObstacles } from '@/utils/track'
 
 defineOptions({ name: 'PointCloudScatterChart' })
@@ -24,27 +25,25 @@ const mapStore = useMapStore()
 const robotStore = useRobotStore()
 const chartEl = ref<HTMLElement | null>(null)
 const option = shallowRef<EChartsOption>({})
-const refreshTick = ref(0)
 const pointCount = ref(0)
 
 const count = computed(() => pointCount.value)
 
 const { setOption } = useEchart({ surface: chartEl, option })
 
-/** 生成抽样点云、障碍物聚类叠加层并节流刷新 ECharts。 */
+/** 生成抽样点云、障碍物聚类叠加层并节流刷新 ECharts；没有真实激光点时保持 0 点空态，绝不生成假点。 */
 function buildScatterOption(): EChartsOption {
   const maxPoints = Math.max(100, mapStore.pointMaxPoints)
-  const hasRealCloud = mapStore.rawPointCloudPoints.length >= 20
-  const rawPoints = hasRealCloud
-    ? mapStore.rawPointCloudPoints.map((p) => ({ x: p.x, y: p.y, z: p.z }))
-    : generateRingLidarPoints(maxPoints, 2.6).points.map((p) => ({ x: p.x, y: p.y, z: 0 }))
-  const sampled = samplePoints(rawPoints, maxPoints)
+  const rawPoints = mapStore.rawPointCloudPoints
+  const sampled = rawPoints.length > 0 ? samplePoints(rawPoints, maxPoints) : []
   pointCount.value = sampled.length
 
-  const robotPos = hasRealCloud ? { x: robotStore.status.x, y: robotStore.status.y } : { x: 0, y: 0 }
-  const clusters = clusterObstacles(sampled, robotPos, { cellSize: 0.8, minPoints: 5, maxRange: 35, nearDist: 1.5 })
-    .slice(0, 8)
-    .map((c) => [Number(c.cx.toFixed(2)), Number(c.cy.toFixed(2))])
+  const robotPos = { x: robotStore.status.x, y: robotStore.status.y }
+  const clusters = sampled.length > 0
+    ? clusterObstacles(sampled, robotPos, { cellSize: 0.8, minPoints: 5, maxRange: 35, nearDist: 1.5 })
+      .slice(0, 8)
+      .map((c) => [Number(c.cx.toFixed(2)), Number(c.cy.toFixed(2))])
+    : []
 
   return {
     animation: false,
@@ -55,9 +54,9 @@ function buildScatterOption(): EChartsOption {
         : String(params?.name || ''),
     },
     legend: { top: 0, right: 8, data: ['激光点云', '障碍物中心'] },
-    grid: { left: 48, right: 22, top: 38, bottom: 42 },
-    xAxis: { type: 'value', name: 'X (m)', scale: true, splitLine: { lineStyle: { color: '#e2e8f0' } } },
-    yAxis: { type: 'value', name: 'Y (m)', scale: true, splitLine: { lineStyle: { color: '#e2e8f0' } } },
+    grid: { left: 62, right: 22, top: 38, bottom: 42 },
+    xAxis: { type: 'value', name: '里程计 X (m)', scale: true, splitLine: { lineStyle: { color: '#e2e8f0' } } },
+    yAxis: { type: 'value', name: '里程计 Y (m)', scale: true, splitLine: { lineStyle: { color: '#e2e8f0' } } },
     series: [
       {
         name: '激光点云',
@@ -81,7 +80,6 @@ function buildScatterOption(): EChartsOption {
 }
 
 function refreshChart() {
-  refreshTick.value += 1
   setOption(buildScatterOption())
 }
 
@@ -119,6 +117,10 @@ onUnmounted(() => {
   span {
     font-size: 11px;
     color: #64748b;
+  }
+
+  .empty-tip {
+    color: #d97706;
   }
 }
 

@@ -259,6 +259,8 @@
 { "code": 200, "msg": "真实工况指令已下发（告警由规则引擎按真实遥测触发）", "data": { "accepted": true, "condition": "overspeed_drive", "sentToRos": true } }
 ```
 - 非白名单：HTTP 200 + `{ "code": 400, "msg": "不支持的测试工况类型" }`；rosbridge 不可达：HTTP 503 + `{ "code": 503, "msg": "VM 仿真控制通道未连接（rosbridge 不可达）" }`。
+- **`sensor_offline`（遥测真实断流测试）特殊通道**：后端不空转发，而是直接用 `process.kill(pid, 'SIGSTOP')` 暂停 VM 上真实的 `mission_runner` 进程 5 秒（读 `/proc/<pid>/cmdline` 匹配 PID，不经 shell 拼接），随后定时器强制发 `SIGCONT` 恢复（`server.stop()` 调用 `cancel()` 也会强制恢复，防进程卡停；5 秒内重复请求返回 `data.inProgress: true` 防抖）。暂停期间车端 `cmd_mux` 500ms 速度看门狗自动刹停小车，后端规则引擎按 `/vehicle/telemetry` 心跳超时真实触发 `offline` 告警，恢复心跳后自动 `recovered=true`。返回 `data` 示例：`{ "accepted": true, "condition": "sensor_offline", "sentToRos": false, "mechanism": "process_sigstop", "durationMs": 5000 }`。
+- **离线告警判定口径**：`offline` 规则只以车端心跳 `/vehicle/telemetry` 的后端本地接收时间 `heartbeatAt` 新鲜度（首帧心跳到达后超 `threshold` 毫秒无心跳）或 rosbridge 连接断开（`bridgeConnected=false`）判定；`/odom` 等高频桥接消息不会给失联心跳续命，首帧心跳到达前不误报启动离线。
 
 ### `GET /api/server/info`（真实后端身份与零预填核验，无需 Token）
 
@@ -277,4 +279,8 @@
 
 - **任务下发与路径规划**：`POST /api/tasks/dispatch`、`POST /api/tasks/control` 由后端作为单一发布源向 `/task_chain/command`（`std_msgs/String`）发指令，进度只来自 ROS `/task_chain/status`（snake_case 字段）；`POST /api/planning/route` 基于真实 `/map`（或 `/scan` 投影栅格）A* 计算，不可达时返回错误而不退化直线，并由后端发布 `/plan`、`/local_plan`。
 - **急停锁定持久化**：急停状态持久化在 SQLite `meta` 表（`estopActive`），锁定期 `/api/control/command` 与 `/api/tasks/dispatch` 返回 HTTP `423`，`/api/control/estop/release` 返回 `data.estopActive === false`。
-- **历史与抓拍照片**：后端每 500ms 从真实新鲜里程计（3s 内有 `/amcl_pose` 或 `/odom`）记录 `history_track`、每 1s 记录 `history_sensor`（无真实定位或不在线时不写，绝不回退 `(0,0)` 假坐标）。`/api/history/photos` 返回任务 `photo` 步骤触发的真实相机 JPEG 抓拍列表，图片经 `/history-photos/<file>` 访问；前端历史回放页在 external 下显示真实抓拍或「暂无真实相机抓拍存档」提示，不播放预录 HLS 冒充。
+- **控制/导航/轨迹坐标系统一**：后端 `/api/control/state` 的 `position`、`recordTrackNow` 轨迹落库与 `/api/planning/route` 起点统一使用物理里程计 **`odom` 坐标系**（与 `mission_runner` 的 `drive_toward` 同源），避免 SLAM `map->odom` 扫描匹配修正漂移时把 SLAM 的 `map` 系坐标直接当成 `odom` 控制目标造成十几米错位；SLAM `/map` 仅用于建图可视化。
+- **跟随接口（`/api/follow/*`）**：均要求 `Authorization: Bearer <token>`（`authRequired`）。`/start`、`/stop` 转发 `/follow/mode_cmd`（`{running, mode}`）；`/config` 校验 `mode ∈ {trace, parallel, orbit}` 并**无论当前是否运行都下发最新模式与真实 `running` 状态**到车端；`/roi`（前端同时直发 `RegionOfInterest` 到 `/follow/roi`）与 `/lock`（前端同时直发 `Int32MultiArray` 到 `/follow/lock`）由后端如实同步记录状态。车端 `mission_runner` 通过 `follow_logic.py` 实现 ROI 内选目标、锁定框防跳目标（丢失不跳变）、尾随/平行/环绕三种独立差速控制律及前向 0.55m 防撞，丢目标超 0.6s 停车。
+- **保存栅格地图（`/map_convert_cmd`）**：车端收到 `{cmd:"save_map"}` 时真实异步调用官方 `/slam_toolbox/save_map` 服务把当前激光建图写为 PGM/YAML，再按真实 `result` 发 `done` 或 `error` 到 `/map_convert_status`（不再有固定假 `done`）。
+- **地图修补保存（`mapSaveHandler`）**：external 后端将前端提交的画笔修补栅格写为 `dataDir/maps/map_edited_<ts>.pgm/.yaml` 独立快照文件，回执发布到 **`/map_edited`**（`nav_msgs/msg/OccupancyGrid`）而非实时 SLAM 的 `/map`，避免与 SLAM 2 秒一帧的实时图互相覆盖；保存画布继续显示 SLAM 实时建图属预期。
+- **历史与抓拍照片**：后端每 500ms 从真实新鲜里程计（3s 内有 `/amcl_pose` 或 `/odom`）记录 `history_track`、每 1s 记录 `history_sensor`（无真实定位或不在线时不写，绝不回退 `(0,0)` 假坐标）。`/api/history/photos` 返回任务 `photo` 步骤触发的真实相机 JPEG 抓拍列表，每项含稳定 `id`（文件名去扩展名）、`ts`（**真实拍摄落盘时间戳**，从 `photo_<ms>.jpg` 解析或文件 `mtimeMs` 获取，两次查询保持不变）与 `url`；图片经 `/history-photos/<file>` 访问。前端历史回放页在 external 下按回放游标时间 `currentTime` 匹配前后 **5 秒**内的真实抓拍（超出窗口显示「该时段暂无真实相机抓拍存档」，不拿其他时段照片或预录视频冒充）。

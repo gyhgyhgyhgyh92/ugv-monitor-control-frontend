@@ -155,7 +155,7 @@ import { useFollowMode } from '@/composables/useFollowMode'
 const robotStore = useRobotStore()
 const navStore = useNavigationStore()
 const { isDark, toggleTheme } = useTheme()
-const { followActive, followLoading, startFollow, stopFollow, setFollowLoading } = useFollowMode()
+const { followActive, followLoading, startFollow, stopFollow } = useFollowMode()
 
 // ===== 连接配置弹窗（隐藏顶部平铺表单，改为弹窗交互） =====
 const connectDialogVisible = ref(false)

@@ -123,7 +123,6 @@ const hasFrozenFrame = ref(false)
 let hls: Hls | null = null
 let currentRelayId: string | null = null
 let currentUrl = ''
-let currentPlayUrl = ''
 let loadSeq = 0
 
 const DEFAULT_QUALITY_OPTIONS = [
@@ -204,7 +203,6 @@ function attachHls(playUrl: string) {
   if (!video) return
   statusText.value = '加载中...'
   statusDetail.value = ''
-  currentPlayUrl = playUrl
 
   if (Hls.isSupported()) {
     const instance = new Hls({ enableWorker: true, lowLatencyMode: false })
@@ -333,7 +331,6 @@ async function loadSource(url: string, proto?: ProtocolType) {
   isPaused.value = true
   statusDetail.value = ''
   currentUrl = url
-  currentPlayUrl = url
 
   if (!url) {
     statusText.value = props.emptyHint || '空闲'

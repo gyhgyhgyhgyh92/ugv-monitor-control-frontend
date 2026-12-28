@@ -1,19 +1,25 @@
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { loadEnv } from 'vite'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const rootDir = path.resolve(__dirname, '..')
 
-const hlsMaster = path.join(rootDir, 'mock-server', 'media', 'hls', 'front', 'index.m3u8')
-if (!fs.existsSync(hlsMaster)) {
-  console.log('[dev] 本地 HLS 素材不存在，先用 ffmpeg 生成...')
-  const { spawnSync } = await import('node:child_process')
-  const gen = spawnSync(process.execPath, [path.join(__dirname, 'generate-hls.mjs')], { stdio: 'inherit' })
-  if (gen.status !== 0) {
-    console.error('[dev] HLS 素材生成失败，请检查 ffmpeg 是否可用')
-    process.exit(1)
+// 与 Vite 一致的读取优先级：process.env 显式 VITE_* 覆盖 .env.local（run-e2e 注入 mock 时仍走本机 Mock）
+const env = { ...loadEnv(process.env.NODE_ENV || 'development', rootDir, ''), ...process.env }
+const isExternal = env.VITE_DATA_MODE === 'external'
+
+if (!isExternal) {
+  const hlsMaster = path.join(rootDir, 'mock-server', 'media', 'hls', 'front', 'index.m3u8')
+  if (!fs.existsSync(hlsMaster)) {
+    console.log('[dev] 本地 HLS 素材不存在，先用 ffmpeg 生成...')
+    const gen = spawnSync(process.execPath, [path.join(__dirname, 'generate-hls.mjs')], { stdio: 'inherit' })
+    if (gen.status !== 0) {
+      console.error('[dev] HLS 素材生成失败，请检查 ffmpeg 是否可用')
+      process.exit(1)
+    }
   }
 }
 
@@ -56,5 +62,9 @@ function shutdown(code = 0) {
 process.on('SIGINT', () => shutdown(0))
 process.on('SIGTERM', () => shutdown(0))
 
-runChild('Mock车端服务', process.execPath, [path.join(rootDir, 'mock-server', 'index.js')])
+if (isExternal) {
+  console.log(`[dev] external 零 Mock 模式：不启动本机 Mock（未拉起 3001/9090 模拟服务），ROS 直连 ${env.VITE_ROSBRIDGE_URL || '配置项未设'}，REST 由 Vite 代理到 VM 后端`)
+} else {
+  runChild('Mock车端服务', process.execPath, [path.join(rootDir, 'mock-server', 'index.js')])
+}
 runChild('Vite开发服务器', process.execPath, [path.join(rootDir, 'node_modules', 'vite', 'bin', 'vite.js')])

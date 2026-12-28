@@ -100,7 +100,6 @@ export function parsePointCloud2(message: any): PointCloudData {
     const points: Point3D[] = []
     const le = !isBigEndian
     const maxRead = count
-    let valid = 0
 
     for (let i = 0; i < maxRead; i++) {
       const base = i * pointStep
@@ -124,7 +123,6 @@ export function parsePointCloud2(message: any): PointCloudData {
       }
 
       points.push(point)
-      valid++
     }
 
 
@@ -147,6 +145,35 @@ export function projectTo2D(points: Point3D[], mapOrigin: { x: number; y: number
     z: point.z,
     intensity: point.intensity
   }))
+}
+
+/** 将真实 LaserScan 距离束按极坐标转为里程计平面点集（只保留 [range_min, range_max] 内有限值，绝不补假点）。 */
+export function laserScanToMapPoints(
+  scan: { ranges?: unknown; angle_min?: unknown; angle_increment?: unknown; range_min?: unknown; range_max?: unknown } | null | undefined,
+  robotPose: { x?: number; y?: number; theta?: number },
+): Point3D[] {
+  if (!scan || !Array.isArray(scan.ranges)) return []
+  const ranges = scan.ranges
+  const angleMin = Number(scan.angle_min) || 0
+  const angleInc = Number(scan.angle_increment) || 0
+  const rangeMin = scan.range_min === undefined ? 0 : Number(scan.range_min)
+  const rangeMax = scan.range_max === undefined ? Infinity : Number(scan.range_max)
+  // robotPose.theta 参数单位为弧度（调用方负责把 store 中的角度值换算后传入）
+  const theta = Number(robotPose.theta) || 0
+  const rx = Number(robotPose.x) || 0
+  const ry = Number(robotPose.y) || 0
+  const cosT = Math.cos(theta)
+  const sinT = Math.sin(theta)
+  const pts: Point3D[] = []
+  for (let i = 0; i < ranges.length; i++) {
+    const r = Number(ranges[i])
+    if (!Number.isFinite(r) || r < rangeMin || r > rangeMax) continue
+    const a = angleMin + i * angleInc
+    const lx = r * Math.cos(a)
+    const ly = r * Math.sin(a)
+    pts.push({ x: rx + lx * cosT - ly * sinT, y: ry + lx * sinT + ly * cosT, z: 0 })
+  }
+  return pts
 }
 
 export function parseLivoxCustomMsg(message: any): PointCloudData {

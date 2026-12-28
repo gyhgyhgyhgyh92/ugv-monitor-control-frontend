@@ -173,3 +173,11 @@
 **需求条目自动计数**：共 114 项（R=37、C=25、A=24、T=18、D=5、N=5）。
 
 **最终核对统计（2026-12-28 更新，`N01` 零 Mock VM 在线联调实测通过）**：`✅ 已实测通过` **114 项**、`◐ 代码就绪（待外部条件）` **0 项**、`❌ 未通过` **0 项**，`待验证` 0 项。**证据口径如实说明**：`N01` 为 Linux VM 零 Mock 环境全链路实测（`test-results/zero-mock-vm-report.json`，12/12 通过）与截图（`test-results/screenshots/zero-mock-*.png`）；`R22` 为真实高德 Key 在线实测（`test-results/r22-amap-report.json`）；其余 113 项沿用各自原证据口径（主要为离线 Mock/离线隔离 E2E 与专项实测），未声称在零 Mock VM 环境下全部重测。辅助验证：离线备用 Mock 模式生产 E2E **28/28** 通过（`test-results/e2e-results.json`：`expected:28, unexpected:0, skipped:0, flaky:0`）、Vitest **17 文件 75 例**全通过、`npm run lint` 0 error（13 warning）、`npm run build` 0 error。
+
+## 附：零 Mock 巩固轮补充实测记录（2026-12-28，不改变上方 114 项统计口径）
+
+针对审计发现的隐藏缺陷完成修复后，重新执行扩充版零 Mock 验收 `node scripts/verify-zero-mock-vm.mjs 192.168.88.128 --with-reconnect`，**19/19 项检查全部通过**（`test-results/zero-mock-vm-report.json` `pass: true`）：
+- 离线备用 Mock E2E 28/28 通过、`control-task.spec.ts` 6/6 通过（验证失败弹窗仅在运行中任务刚失败时弹出）、Vitest 18 文件 86 例通过、Python `follow_logic` 单测 10/10 通过、`npm run lint` 0 error / 0 warning。
+- 点云散点图移除假圆环兜底（实测真实 `/scan` 356 点），「遥测真实断流测试」（`sensor_offline`）通过真实暂停 `mission_runner` 进程 5 秒使 `offline` 告警超时触发并自动恢复，**6 类告警在零 Mock 下全部实测触发**。
+- 跟随补齐 ROI/锁定与平行/尾随/环绕三模式差速闭环（环绕实测驱动小车真实运动并停止归零）；修复完整任务链坐标系统一（odom）与拍照漏拍/时间戳 Bug 后，短任务链真实执行到 `completed`（progress 100%），物理相机 JPEG 落盘并在历史回放按游标精确匹配显示。
+- 地图修补保存写独立 PGM/YAML 快照并经像素字节校验不被 SLAM 覆盖；「保存栅格地图」通道真实调用官方 `/slam_toolbox/save_map` 服务落盘；手动重启 rosbridge 实测前端离线置灰与自动重连恢复。

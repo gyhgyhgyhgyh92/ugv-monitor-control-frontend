@@ -70,7 +70,6 @@ class PhysicalModelsNode(Node):
         self.create_subscription(String, '/test_condition', self.on_test, 10)
 
         self.create_timer(0.5, self.on_timer)  # 2Hz 电池与环境模型更新
-        self.create_timer(0.2, self.publish_ranges_tick)  # 5Hz 测距缓存输出
         self.last_radar_m = None
         self.last_ultra_m = None
         self.last_vision_pub = 0.0
@@ -193,9 +192,6 @@ class PhysicalModelsNode(Node):
         m.max_range = float(max_r)
         m.range = float(val)
         pub.publish(m)
-
-    def publish_ranges_tick(self):
-        pass
 
     def on_image(self, msg: Image):
         now = time.monotonic()

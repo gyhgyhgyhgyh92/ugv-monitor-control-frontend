@@ -2,36 +2,7 @@ import request from '@/api/request'
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { rosApi } from '@/api/ros'
-import { useRobotStore } from '@/pinia/robot'
 import type { FollowModeType, DetectionTarget, YoloDetectionsMsg, YoloBBox } from '@/types'
-
-/**
- * 动态解析 Flask API 基础地址
- *
- * 优先级：
- *   1. 环境变量 VITE_FOLLOW_API（显式覆盖）
- *   2. 当前已连接的小车 IP（robotStore.ip，如 192.168.110.155）
- *   3. 浏览器地址栏 hostname（直接通过 IP 访问前端时）
- *   4. localhost（兜底，仅本机调试）
- *
- * 绝不硬编码 IP，确保前端跑在任意开发机上都能正确指向车端 Flask。
- */
-function resolveFlaskApiBase(): string {
-  const env = import.meta.env.VITE_FOLLOW_API as string | undefined
-  if (env) return env.replace(/\/+$/, '')
-
-  const robotIp = useRobotStore().ip?.trim()
-  if (robotIp && robotIp !== 'localhost' && robotIp !== '127.0.0.1') {
-    return `http://${robotIp}:5000`
-  }
-
-  const host = window.location.hostname
-  if (host && host !== 'localhost' && host !== '127.0.0.1') {
-    return `http://${host}:5000`
-  }
-
-  return 'http://localhost:5000'
-}
 
 // ===== ROS 话题名称常量 =====
 const TOPIC_YOLO_DETECTIONS = '/yolo_detections'
@@ -211,6 +182,7 @@ export function useFollowMode() {
   // ================================================================
   function sendRoi(roi: { xMin: number; yMin: number; xMax: number; yMax: number }) {
     roiBox.value = roi
+    lockedTargetId.value = null
     // 发布到 ROS 话题（像素坐标 + 图像尺寸）
     rosApi.publishTopic(TOPIC_FOLLOW_ROI, 'sensor_msgs/msg/RegionOfInterest', {
       x_offset: Math.round(roi.xMin),
@@ -269,6 +241,7 @@ export function useFollowMode() {
     rosApi.publishTopic(TOPIC_FOLLOW_LOCK, 'std_msgs/msg/Int32MultiArray', {
       data: [-1, -1, 0, 0, 0, 0],
     })
+    request({ url: '/api/follow/lock', method: 'post', data: { locked: false, target_id: -1 }, silentError: true }).catch(() => {})
     ElMessage.info('目标锁定已解除')
   }
 

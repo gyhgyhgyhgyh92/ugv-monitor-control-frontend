@@ -7,6 +7,7 @@ import { getToken, removeToken } from '@/utils/auth'
 import { blobValidate, tansParams } from '@/utils/ruoyi'
 
 declare module 'axios' {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- 模块声明合并必须与 axios 原泛型参数名 D/P 保持一致
   interface AxiosRequestConfig<D = any, P = any> {
     isToken?: boolean
     silentError?: boolean

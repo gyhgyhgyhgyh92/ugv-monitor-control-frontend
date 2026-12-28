@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import type { MapInfo, MapBuffer, ActiveTool, DrawMode, DrawPoint, DrawLine, EditorMode, Wall, CustomPath, Poi, PlanPath, MapEditorPayload } from '@/types'
 import { rosApi } from '@/api/ros'
 import request from '@/api/request'
-import { parsePointCloud2, projectTo2D, parsePointCloud2ToFloat32Array, parseLivoxCustomMsg, type PointCloudData, type Point3D } from '@/utils/pointCloudParser'
+import { parsePointCloud2, projectTo2D, laserScanToMapPoints, parseLivoxCustomMsg } from '@/utils/pointCloudParser'
 import { useRobotStore } from '@/pinia/robot'
 
 export const useMapStore = defineStore('map', () => {
@@ -29,7 +29,6 @@ export const useMapStore = defineStore('map', () => {
   // .yaml/.pgm 历史地图 + 当前实时 /map），通过 API 填充此数组。
   const savedMaps = ref<string[]>([])
   const mapSource = ref<'local' | 'ros'>('local')
-  const cellSize = 3
 
   const drawMode = ref<DrawMode>('none')
   const drawPoints = ref<DrawPoint[]>([])
@@ -204,34 +203,10 @@ export const useMapStore = defineStore('map', () => {
     mapDirty.value = true
   }
 
-  // 动态解析地图修补服务的基础地址：
-  //   1) 显式传入的 baseUrl
-  //   2) 环境变量 VITE_MAP_EDIT_API
-  //   3) 当前已连接的小车 IP（robotStore.ip，即用户在连接面板填写的真实地址，如 192.168.110.161）
-  //   4) 浏览器地址栏 hostname（若直接通过该 IP 访问前端页面）
-  // 绝不回退到 localhost，避免跨设备（前端不在小车上）时请求发错主机。
-  function resolveMapApiBase(override?: string): string {
-    if (override) return override.replace(/\/+$/, '')
-    const env = import.meta.env.VITE_MAP_EDIT_API as string | undefined
-    if (env) return env.replace(/\/+$/, '')
-
-    const robotIp = useRobotStore().ip?.trim()
-    if (robotIp && robotIp !== 'localhost' && robotIp !== '127.0.0.1') {
-      return `http://${robotIp}:5000`
-    }
-    const host = window.location.hostname
-    if (host && host !== 'localhost' && host !== '127.0.0.1') {
-      return `http://${host}:5000`
-    }
-    // 兜底：保留端口 5000，但明确指向本机（仅在确实在本机小车浏览器操作时生效）
-    return 'http://localhost:5000'
-  }
-
-  // 将修补后的栅格数组 + 元数据发送给后端，由后端重写 /maps/main.pgm(.yaml)
-  async function saveEditedMap(baseUrl?: string) {
+  // 将修补后的栅格数组 + 元数据发送给后端写入 PGM/YAML；external 零 Mock 下保存为独立磁盘快照，SLAM 实时画布继续更新
+  async function saveEditedMap() {
     const buf = mapBuffer.value
     if (!buf.width || !buf.height) throw new Error('地图数据为空，无法保存')
-    void resolveMapApiBase(baseUrl)
     const payload = {
       width: buf.width,
       height: buf.height,
@@ -513,31 +488,10 @@ export const useMapStore = defineStore('map', () => {
     if (now - lastScanUpdate < 100) return
     lastScanUpdate = now
 
-    if (!message || !Array.isArray(message.ranges)) {
-      return
-    }
-    const ranges = message.ranges
-    const angleMin = message.angle_min || 0
-    const angleInc = message.angle_increment || 0
-    const rangeMin = message.range_min ?? 0
-    const rangeMax = message.range_max ?? Infinity
-
     const robot = useRobotStore()
-    const theta = ((robot.status.theta || 0) * Math.PI) / 180
-    const cosT = Math.cos(theta)
-    const sinT = Math.sin(theta)
-
-    const pts: Point3D[] = []
-    for (let i = 0; i < ranges.length; i++) {
-      const r = ranges[i]
-      if (!isFinite(r) || r < rangeMin || r > rangeMax) continue
-      const a = angleMin + i * angleInc
-      const lx = r * Math.cos(a)
-      const ly = r * Math.sin(a)
-      const mx = robot.status.x + lx * cosT - ly * sinT
-      const my = robot.status.y + lx * sinT + ly * cosT
-      pts.push({ x: mx, y: my, z: 0 })
-    }
+    // robot.status.theta 在 store 中按度存（sensor 适配层赋值角度），统一在此换算为弧度再传给纯函数
+    const thetaRad = ((Number(robot.status.theta) || 0) * Math.PI) / 180
+    const pts = laserScanToMapPoints(message, { x: robot.status.x, y: robot.status.y, theta: thetaRad })
     if (pts.length > 0) {
       const projected = projectTo2D(pts, currentMap.value.origin, currentMap.value.resolution)
       const max2DPoints = pointMaxPoints.value

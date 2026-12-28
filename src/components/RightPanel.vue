@@ -575,7 +575,7 @@ async function saveMapEdit() {
   savingMap.value = true
   try {
     await mapStore.saveEditedMap()
-    ElMessage.success('修补地图已保存，正在重载地图…')
+    ElMessage.success(import.meta.env.VITE_DATA_MODE === 'external' ? '修补地图已写入 VM 磁盘（实时 SLAM 建图继续更新画布）' : '修补地图已保存，正在重载地图…')
     // 后端已触发 map_server 重载新地图。保存成功即视为编辑结束，
     // 释放编辑锁；重载锁由 mapReloading 控制，给小车留出重载时间后自动释放，
     // 避免长时间拦截新地图（若重载失败也能在超时后恢复订阅）。

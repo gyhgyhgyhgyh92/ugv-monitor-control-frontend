@@ -9,6 +9,7 @@ import type {
   GeoMapProviderInitOptions,
   LngLat,
 } from '../../types/map'
+import { wgs84ToGcj02, gcj02ToWgs84 } from '../coordTransform'
 
 declare global {
   interface Window {
@@ -84,13 +85,15 @@ export function waitForAmapAuth(map: AmapMapLike, container: HTMLElement, timeou
 
 type AMapOverlay = { setMap: (map: unknown | null) => void }
 
+// 以下两个绘制坐标函数仅在传给高德 API 前调用，把上游 WGS-84 坐标纠偏到 GCJ-02（高德火星坐标系）
 function pointOfMarker(item: GeoMapMarker): [number, number] {
-  if (typeof item.lng === 'number' && typeof item.lat === 'number') return [item.lng, item.lat]
-  return item.position ?? [121.4737, 31.2304]
+  const raw = typeof item.lng === 'number' && typeof item.lat === 'number' ? [item.lng, item.lat] : (item.position ?? [121.4737, 31.2304])
+  return wgs84ToGcj02(raw[0], raw[1])
 }
 
 function toTuple(p: { lng: number; lat: number } | [number, number]): [number, number] {
-  return Array.isArray(p) ? [p[0], p[1]] : [p.lng, p.lat]
+  const raw = Array.isArray(p) ? p : [p.lng, p.lat]
+  return wgs84ToGcj02(raw[0], raw[1])
 }
 
 /**
@@ -162,7 +165,9 @@ export async function createAmapProvider(options: {
   const bindMarkerEvents = (marker: any, id: string | number) => {
     marker.on('dragend', (e: any) => {
       const pos = e.target.getPosition()
-      initOptions?.onMarkerDrag?.(id, { lng: pos.getLng(), lat: pos.getLat() })
+      // 高德回调返回 GCJ-02，反算回 WGS-84 再交给业务层，保证 Leaflet 与后端坐标基准不变
+      const [lng, lat] = gcj02ToWgs84(pos.getLng(), pos.getLat())
+      initOptions?.onMarkerDrag?.(id, { lng, lat })
     })
   }
 
@@ -173,7 +178,7 @@ export async function createAmapProvider(options: {
       const center = opts.center ?? { lng: 121.4737, lat: 31.2304 }
       map = new AMap.Map(opts.el, {
         zoom: opts.zoom ?? 16,
-        center: [center.lng, center.lat],
+        center: wgs84ToGcj02(center.lng, center.lat),
         viewMode: '2D',
         mapStyle: 'amap://styles/normal',
       })
@@ -184,7 +189,8 @@ export async function createAmapProvider(options: {
       }
       map.on('click', (e: any) => {
         const ll = e.lnglat
-        opts.onMapClick?.({ lng: ll.getLng(), lat: ll.getLat() })
+        const [lng, lat] = gcj02ToWgs84(ll.getLng(), ll.getLat())
+        opts.onMapClick?.({ lng, lat })
       })
       await waitForAmapAuth(map, opts.el, 8000)
     },
@@ -281,21 +287,23 @@ export async function createAmapProvider(options: {
     },
     setView(center: LngLat, zoom?: number) {
       if (!map) return
-      if (zoom != null) map.setZoomAndCenter(zoom, [center.lng, center.lat])
-      else map.setCenter([center.lng, center.lat])
+      const gcj = wgs84ToGcj02(center.lng, center.lat)
+      if (zoom != null) map.setZoomAndCenter(zoom, gcj)
+      else map.setCenter(gcj)
     },
     fitBounds(points: LngLat[]) {
       if (!map || !points.length) return
       if (points.length === 1) {
-        map.setZoomAndCenter(17, [points[0].lng, points[0].lat])
+        map.setZoomAndCenter(17, wgs84ToGcj02(points[0].lng, points[0].lat))
         return
       }
       let minLng = Infinity, minLat = Infinity, maxLng = -Infinity, maxLat = -Infinity
       for (const p of points) {
-        minLng = Math.min(minLng, p.lng)
-        maxLng = Math.max(maxLng, p.lng)
-        minLat = Math.min(minLat, p.lat)
-        maxLat = Math.max(maxLat, p.lat)
+        const [lng, lat] = wgs84ToGcj02(p.lng, p.lat)
+        minLng = Math.min(minLng, lng)
+        maxLng = Math.max(maxLng, lng)
+        minLat = Math.min(minLat, lat)
+        maxLat = Math.max(maxLat, lat)
       }
       map.setBounds(new AMap.Bounds([minLng, minLat], [maxLng, maxLat]), false, [60, 60, 60, 60])
     },

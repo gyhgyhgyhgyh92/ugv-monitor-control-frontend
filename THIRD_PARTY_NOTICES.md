@@ -113,3 +113,15 @@
 2. **无 LICENSE 项目零复制**：调研中出现的无明确开源许可证项目（如 `AGV_UI`、`wheeltec-panel` 等）未复制任何源码，仅作为需求功能参考。
 3. **未采用 `node-media-server`**：曾尝试增量安装该 RTMP 服务依赖但失败；最终改用纯 `ffmpeg -listen 1` 原生 RTMP 输出服务端 + 转封装 HLS（`mock-server/video.js`），不增加新的运行时依赖，亦不将其列入第三方声明。
 4. **运行时依赖许可证**：本项目 npm 依赖（Vue 3、TypeScript、Vite、Vue Router 4、Pinia、Element Plus、Vant、ECharts 5、roslib、Axios、hls.js、@amap/amap-jsapi-loader、Leaflet、dayjs、jszip、exceljs、express、ws 等）均为 MIT / Apache-2.0 / BSD 许可；完整依赖树与版本见 `package-lock.json`。
+
+## 四、零 Mock 巩固轮思路与公式参考来源（2026-12-28）
+
+本轮按用户要求先在 GitHub 调研开源方案，遵循「优先借鉴公式与参数思路自行实现、不整文件复制上游源码、不新增运行时依赖」原则：
+
+- **`wandergis/coordtransform`**（MIT，https://github.com/wandergis/coordtransform）：
+  - `src/utils/coordTransform.ts` 的 WGS-84 ↔ GCJ-02 数学常数（椭球长半轴与偏心率）与偏移多项式公式移植自该库；文件头保留来源与 MIT 版权说明，许可证原文见 `licenses/coordtransform-MIT-LICENSE.txt`。
+- **以下仓库仅作算法思路与参数参考，未复制其源码文件**：
+  - `Sara-Esm/ros2-visual-servoing-smc`（MIT，https://github.com/Sara-Esm/ros2-visual-servoing-smc）：归一化横向误差比例转向与感知看门狗丢目标停车的设计思路，对应自研 `vm-gazebo/nodes/follow_logic.py`。
+  - `IDMX-017/ros2_coppeliasim_diffdrive`（MIT，https://github.com/IDMX-017/ros2_coppeliasim_diffdrive）：按目标框像素尺寸做纵向距离比例闭环的思路，对应自研 `follow_logic.py` 距离估算与速度控制律。
+  - `RobotWebTools/ros3djs`（BSD-3-Clause，https://github.com/RobotWebTools/ros3djs）`src/sensors/LaserScan.js`：LaserScan 极坐标 `x=r*cos(a), y=r*sin(a)` 标准公式参考（角度范围与有效性过滤由本项目现有逻辑实现），对应 `src/utils/pointCloudParser.ts` 的 `laserScanToMapPoints`。
+  - 进程心跳看门狗与超时检测思想参考 `ros/diagnostics`（BSD-3-Clause，`FrequencyStatus` 频率窗口超时思想），由本项目 `server/stateStore.js` 与 `server/alarmEngine.js` 自行实现；地图快照冲突处理参考官方 `slam_toolbox` `save_map` 服务与 Nav2 独立图层思路，未引入新进程或复制源码。

@@ -8,10 +8,10 @@ export function computeTriggers({ store, bridgeConnected, estopActive, rules, no
   // 1. 离线：rosbridge 未连接超过阈值，或已收到过遥测但超过阈值未再收到真实数据
   const offlineRule = ruleMap.get('offline')
   const offThreshold = Number(offlineRule?.threshold ?? 3000)
-  const silentMs = store.state.lastMsgAt > 0 ? now - store.state.lastMsgAt : (bridgeConnected ? now - (store.state.connectedSince || now) : offThreshold + 1)
-  // 首帧遥测到达前视为启动接入期，不报离线；有过真实遥测后断流/断桥才判离线
-  const isOffline = store.state.lastMsgAt > 0 && (!bridgeConnected || silentMs > offThreshold)
-  push('offline', isOffline, Math.round(silentMs), `真实遥测数据流中断 ${Math.round(silentMs)}ms（阈值 ${offThreshold}ms，rosbridge ${bridgeConnected ? '已连接' : '未连接'}）`)
+  // 只以车端心跳遥测 /vehicle/telemetry 的新鲜度判失联：防止 /odom 等高频桥接消息给已停止的心跳续命
+  const silentMs = store.state.heartbeatAt > 0 ? now - store.state.heartbeatAt : 0
+  const isOffline = !bridgeConnected || (store.state.heartbeatAt > 0 && silentMs > offThreshold)
+  push('offline', isOffline, Math.round(silentMs), `真实车端心跳遥测中断 ${Math.round(silentMs)}ms（阈值 ${offThreshold}ms，rosbridge ${bridgeConnected ? '已连接' : '未连接'}）`)
 
   // 2. 电量低
   const bRule = ruleMap.get('low_battery')

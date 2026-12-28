@@ -219,13 +219,14 @@ const rearPlayerRef = ref<VideoPlayerExpose | null>(null)
 const isExternalMode = import.meta.env.VITE_DATA_MODE === 'external'
 const currentRealPhoto = computed(() => {
   const list = historyStore.photos || []
-  if (!list.length) return null
-  if (!currentTime.value) return list[0]
-  return list.reduce((best, item) => {
+  if (!list.length || !currentTime.value) return null
+  const best = list.reduce((b, item) => {
     const t = Number(item.ts) || 0
-    const bt = Number(best.ts) || 0
-    return Math.abs(t - currentTime.value) < Math.abs(bt - currentTime.value) ? item : best
+    const bt = Number(b.ts) || 0
+    return Math.abs(t - currentTime.value) < Math.abs(bt - currentTime.value) ? item : b
   }, list[0])
+  // 仅匹配游标前后 5 秒内的真实抓拍，超出窗口如实显示无抓拍提示，不拿其他时段照片冒充
+  return Math.abs(Number(best.ts) - currentTime.value) <= 5000 ? best : null
 })
 const replayFrontSrc = ref('/hls/front/index.m3u8')
 const replayRearSrc = ref('/hls/rear/index.m3u8')

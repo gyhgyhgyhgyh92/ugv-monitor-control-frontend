@@ -309,8 +309,14 @@ async function onRunCondition(condition: string, label: string) {
   if (scenarioLoading.value) return
   scenarioLoading.value = condition
   try {
-    await alarmStore.runCondition(condition)
-    ElMessage.info(`已下发真实工况指令：${label}（告警将由规则引擎按真实遥测触发）`)
+    const res = await alarmStore.runCondition(condition)
+    if (res?.data?.inProgress) {
+      ElMessage.info('断流测试正在进行中，请等待本轮自动恢复')
+    } else if (condition === 'sensor_offline' && res?.code === 200) {
+      ElMessage.info('已暂停真实遥测节点 5 秒：观察「设备离线」告警自动触发与恢复')
+    } else {
+      ElMessage.info(`已下发真实工况指令：${label}（告警将由规则引擎按真实遥测触发）`)
+    }
   } catch (err: any) {
     ElMessage.error(err?.message || `工况指令下发失败：${label}`)
   } finally {

@@ -5,3 +5,5 @@ mock-server/media/rtmp-relay/
 test-results/
 playwright-report/
 *.log
+__pycache__/
+*.pyc

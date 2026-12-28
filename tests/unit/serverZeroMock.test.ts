@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createDatabase } from '../../server/db.js'
-import { createRealServer } from '../../server/index.js'
+import { createProcessPauseController, createRealServer } from '../../server/index.js'
+import { computeTriggers } from '../../server/alarmEngine.js'
+import { createStateStore } from '../../server/stateStore.js'
 
 function createFakeRos() {
   const handlers = new Map<string, Set<(m: any) => void>>()
@@ -176,4 +178,89 @@ describe('VM 真实后端 server/（零 Mock、SQLite 真实落库逻辑）', ()
     const future = await api(`/api/history/trajectory?from=${now + 60000}`)
     expect(future.body.data).toEqual([])
   })
+
+describe('心跳级离线判定、真实进程暂停控制器与 SQL 内限量清理', () => {
+  it('车端心跳停止但 /odom 持续高频到达时仍判离线，心跳恢复后离线解除，首帧心跳前不误报', () => {
+    const store = createStateStore()
+    store.state.bridgeConnected = true
+    const rules = [{ key: 'offline', type: 'offline', enabled: true, threshold: 3000, label: '设备离线', severity: 'ERROR' }]
+    const t0 = 1_000_000
+    store.applyMessage('/odom', { pose: { pose: { position: { x: 0, y: 0 } } } }, t0)
+    expect(computeTriggers({ store, bridgeConnected: true, estopActive: false, rules, now: t0 + 60_000 }).offline.active).toBe(false)
+
+    store.applyMessage('/vehicle/telemetry', { data: JSON.stringify({ battery: 80, speedKmh: 0 }) }, t0 + 60_000)
+    for (let t = t0 + 60_100; t <= t0 + 70_000; t += 50) {
+      store.applyMessage('/odom', { pose: { pose: { position: { x: 1, y: 0 } } } }, t)
+    }
+    const off = computeTriggers({ store, bridgeConnected: true, estopActive: false, rules, now: t0 + 70_500 }).offline
+    expect(off.active).toBe(true)
+    expect(Number(off.triggerValue)).toBeGreaterThan(3000)
+
+    store.applyMessage('/vehicle/telemetry', { data: JSON.stringify({ battery: 80 }) }, t0 + 70_600)
+    expect(computeTriggers({ store, bridgeConnected: true, estopActive: false, rules, now: t0 + 70_700 }).offline.active).toBe(false)
+  })
+
+  it('进程暂停控制器发送真实 SIGSTOP 并定时/cancel 强制恢复 SIGCONT，重复触发防抖', () => {
+    const calls: Array<[number, string]> = []
+    let timerFn: (() => void) | null = null
+    const ctrl = createProcessPauseController({
+      findPids: () => [42424],
+      pauseMs: 5000,
+      killFn: (pid: number, sig: string) => { calls.push([pid, sig]) },
+      setTimer: (fn: () => void) => { timerFn = fn; return 1 },
+      clearTimer: () => {},
+    })
+    expect(ctrl.trigger().status).toBe('started')
+    expect(calls).toEqual([[42424, 'SIGSTOP']])
+    expect(ctrl.trigger().status).toBe('in_progress')
+    expect(calls.length).toBe(1)
+    timerFn!()
+    expect(calls[calls.length - 1]).toEqual([42424, 'SIGCONT'])
+
+    ctrl.trigger()
+    ctrl.cancel()
+    expect(calls.filter((c) => c[1] === 'SIGCONT').length).toBe(2)
+
+    const emptyCtrl = createProcessPauseController({ findPids: () => [], killFn: () => {} })
+    expect(emptyCtrl.trigger().status).toBe('no_target')
+  })
+
+  it('currentPose 与 recordTrackNow 统一使用 odom 坐标系，不被 SLAM map 漂移污染', () => {
+    const st = createStateStore()
+    st.applyMessage('/odom', { pose: { pose: { position: { x: 6.3, y: 5.2 }, orientation: { z: 0, w: 1 } }, twist: { twist: { linear: { x: 0, z: 0 } } } } }, 1000)
+    st.applyMessage('/amcl_pose', { pose: { pose: { position: { x: 0.5, y: -12.7 }, orientation: { z: 0, w: 1 } } } }, 1000)
+    expect(st.currentPose().x).toBeCloseTo(6.3)
+    expect(st.currentPose().y).toBeCloseTo(5.2)
+  })
+
+  it('SQLite 查询在 SQL 内限量等步抽样保留首尾与 from/to 边界，pruneHistory 只删过期数据', () => {
+    const db = createDatabase({ dbPath: ':memory:' })
+    const baseTs = 1_700_000_000_000
+    for (let i = 0; i < 5000; i++) {
+      db.insertTrack({ ts: baseTs + i * 1000, lng: 121.47 + i * 1e-6, lat: 31.23, source: 'normal', speedKmh: 1, battery: 80, mode: 'SIM' })
+    }
+    for (let i = 0; i < 200; i++) {
+      db.insertSensor({ ts: baseTs + i * 1000, temperature: 24 + i * 0.01 })
+    }
+    const sampled = db.queryTrack(undefined, undefined, 100)
+    expect(sampled.length).toBe(100)
+    expect(Number(sampled[0].ts)).toBe(baseTs)
+    expect(Number(sampled[sampled.length - 1].ts)).toBe(baseTs + 4999 * 1000)
+    for (let i = 1; i < sampled.length; i++) expect(Number(sampled[i].ts)).toBeGreaterThan(Number(sampled[i - 1].ts))
+
+    const from = baseTs + 100 * 1000
+    const to = baseTs + 250 * 1000
+    const ranged = db.queryTrack(from, to, 10000)
+    expect(ranged.length).toBe(151)
+    expect(Number(ranged[0].ts)).toBe(from)
+    expect(Number(ranged[ranged.length - 1].ts)).toBe(to)
+
+    expect(db.querySensor(from, to, 20).length).toBeLessThanOrEqual(20)
+    const deleted = db.pruneHistory(baseTs + 100 * 1000)
+    expect(Number(deleted)).toBe(100 + 100) // track 前 100 行 + sensor 前 100 行
+    expect(db.countTrack()).toBe(4900)
+    expect(db.countSensor()).toBe(100)
+    db.close()
+  })
+})
 })

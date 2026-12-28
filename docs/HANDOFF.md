@@ -1,6 +1,6 @@
 # 项目交接文档（Handoff）
 
-> 生成日期：2026-12-28（同日更新：高德 Key 接入与 `R22` 实测通过；`N01` Linux VM 零 Mock 在线联调 12/12 实测通过）
+> 生成日期：2026-12-28（同日更新：`R22` 高德实测通过、`N01` 零 Mock 联调通过，并完成零 Mock 巩固轮缺陷修复与 19/19 项扩充验收）
 > 工程根目录：`d:\课设\前端`
 > 面向接手人：后续开发者、下一段 AI 会话、课程设计答辩与部署人员
 
@@ -97,7 +97,7 @@ d:\课设\前端\
 3. **重试与幂等**：`src/api/request.ts` 对 `/api/control/`、`/api/tasks/` 失败后最多重试 3 次（共 4 次尝试）、间隔 500ms；仅网络错误/超时/408/≥500/业务 `code:503` 重试；401/403/423、业务 500 与 `/estop` 永不重试；耗尽弹 `ElMessageBox.alert('指令发送失败（已重试 3 次），请检查设备连接状态', ...)` 并派发 `ugv-command-retry-exhausted`。后端 `commandId` 幂等去重返回 `duplicate:true`。
 4. **异常兜底**：`src/utils/sensorGuard.ts` 按 `not-finite → out-of-range → spike → ok` 顺序判定（JSON 中 NaN 以 `null` 等价传输）；异常帧保留 `lastValid` 上帧有效值用于显示并触发 `sensor_anomaly` 告警，界面显示 `temp-anomaly-tag`。
 5. **视频链路**：4 路离线 HLS（`mock-server/media/hls/front|rear|left|right/index.m3u8`，720p/360p）用 `hls.js` 播放；RTMP 输入走 `POST /api/video/rtmp-relay` 由 `mock-server/video.js` 调 ffmpeg 转 1s 切片 HLS，关闭或切换时 `DELETE /api/video/rtmp-relay/:id` 清理进程；`POST /api/video/rtmp-demo` 可启动纯 ffmpeg `-listen 1` 本地 RTMP 源 `rtmp://127.0.0.1:19352/live/cam`（无需 `node-media-server`）。
-6. **地图与轨迹**：`src/utils/mapProviders/{amapProvider,leafletProvider}.ts` 统一接口；离线底图与 Mock 预填 40m×30m 园区环路坐标对齐（原点 `31.2304, 121.4737`，Leaflet 默认 zoom 18，零外部瓦片请求）；高德在线底图已实测通过，但前端直接把经纬度传给高德（未做 `convertFrom` WGS-84→GCJ-02 转换），因此车标/轨迹叠在高德真实街道上会有坐标系视觉偏移，属预期现象，不影响底图加载与 `R22` 验收；轨迹分段着色（正常绿/告警红/手动蓝）支持日期时间筛选与 `maxPoints` 抽稀。
+6. **地图与轨迹**：`src/utils/mapProviders/{amapProvider,leafletProvider}.ts` 统一接口；离线底图与 Mock 预填 40m×30m 园区环路坐标对齐（原点 `31.2304, 121.4737`，Leaflet 默认 zoom 18，零外部瓦片请求）；高德在线底图已实测通过，但前端直接把经纬度传给高德（未做 `convertFrom` WGS-84→GCJ-02 转换），高德展示层已通过 `src/utils/coordTransform.ts` 完成离线 WGS-84↔GCJ-02 转换（传入高德前转 GCJ-02、点击/拖拽回调反算 WGS-84），车标/轨迹贴合高德道路，Leaflet 与后端保持 WGS-84；轨迹分段着色（正常绿/告警红/手动蓝）支持日期时间筛选与 `maxPoints` 抽稀。
 7. **权限与路由**：`router/index.ts` 登录后按角色 `addRoute('RootLayout', ...)` 动态注册监控/感知/控制/告警/历史/用户管理，守卫重解析 `{...to, replace:true}`；`v-hasPermi`/`v-hasRoles` 直接移除无权限 DOM，后端同步做 401/403 校验。
 8. **组件按需引入**：未启用 `unplugin-auto-import`，也未 `app.use(ElementPlus)`；所有 Vue API 与 `ElMessage/ElMessageBox/ElNotification` 必须显式 import，组件由 `unplugin-vue-components`（ElementPlusResolver + VantResolver）按需解析。
 9. **零 Mock VM 架构与运行边界（N01）**：前端零 Mock 模式下不引用 `@/mock`（生产包已剔除 `mock/data.ts`），初始离线状态 `connected:false, battery:0`，未连接显示 `--`。VM 真实后端 `server/`（`createRealServer` 支持注入 `rosClient`/`dbPath` 供单测）通过 `rosBridgeClient.js` 连本机官方 rosbridge（`ws://127.0.0.1:9090`），聚合 `/odom`、`/amcl_pose`、`/scan`、`/battery_state`、`/env/*` 等真实话题；电池 `percentage`（0–1）乘 100、速度优先取 `/vehicle/telemetry` 或 `/odom`；轨迹仅在有 3s 内新鲜定位且桥在线时落库（绝不写 `(0,0)` 假坐标）。任务进度 `progress`（0–100，snake_case）由 `mission_runner` 发布在 `/task_chain/status`，暂停/终止保持 `paused/stopped` 终态不跳 `idle`（规避 `taskChain.ts` 的 `idle` 分支边界）。后端时间戳统一用 Unix 墙钟 `Date.now()`；ROS 内部用 `use_sim_time:=true` 与 `/clock` 对齐，前端订阅默认墙钟不做 sim_time 过期丢弃。速度唯一物理出口 `cmd_mux` → `/ugv/gz_cmd_vel` → 桥 `/ugv/cmd_vel` → DiffDrive，急停锁存优先级最高。相机 MJPEG `topic` 参数须保留原始 `/`（不能经 `URL.searchParams` 编码为 `%2F`，否则 `web_video_server` 匹配不到话题）。
@@ -105,15 +105,15 @@ d:\课设\前端\
 ## 6. 验证命令与实测结果
 
 ```bash
-npm run lint                                                      # 0 error（13 warning）
-npx vitest run                                                    # 17 文件 / 75 例通过
+npm run lint                                                      # 0 error / 0 warning
+npx vitest run                                                    # 18 文件 / 86 例通过
 npm run build                                                     # vue-tsc 0 error + vite build（按 .env.local 打 external 正式包）
 NO_PROXY=127.0.0.1,localhost node scripts/run-e2e.mjs prod        # 离线备用 Mock E2E 28/28（自动注入离线隔离环境变量，报告写 e2e-results.json）
 NO_PROXY=127.0.0.1,localhost node scripts/run-e2e.mjs dev         # 离线开发态 E2E 1/1（报告写 e2e-dev-results.json）
 NO_PROXY=127.0.0.1,localhost node scripts/run-e2e.mjs spec <file> # 单 spec 小批运行（离线 dist，报告写 e2e-spec-results.json）
 node scripts/mock-selftest.mjs                                    # 本地离线 Mock 12 组自测（仅离线备用模式用）
 # 零 Mock 正式联调验收（要求 VM 已 sim_bringup.sh start 且 Windows 本机 3001/9090 无监听）：
-node scripts/verify-zero-mock-vm.mjs 192.168.88.128               # 12/12 检查，报告写 test-results/zero-mock-vm-report.json
+node scripts/verify-zero-mock-vm.mjs 192.168.88.128 --with-reconnect # 19/19 检查（含断连重连），报告写 test-results/zero-mock-vm-report.json
 ```
 
 生产 E2E 汇总（`test-results/e2e-results.json`，最新一轮）：`expected:28, unexpected:0, skipped:0, flaky:0`，覆盖 `alarms-fault.spec.ts`(6)、`auth-rbac.spec.ts`(4)、`control-task.spec.ts`(6)、`history-export-video.spec.ts`(4)、`monitor-perception.spec.ts`(6)、`responsive.spec.ts`(2)。该轮关键实测数字：`/odom` 推送平均间隔 92.9ms；轨迹筛选 1032→30 点；传感器 Excel 解析 1,009 行、CSV 66,686 字节含 BOM；异常帧期间温度不跳变到 78.5℃；`cmd_fail` 场景恰好 4 次请求；真实 RTMP 转 HLS 浏览器 `currentTime>0`；1920/768/375 三档无横向溢出且移动端摇杆宽 ≥200px。开发态 E2E 1/1 通过（`test-results/e2e-dev-results.json`）。

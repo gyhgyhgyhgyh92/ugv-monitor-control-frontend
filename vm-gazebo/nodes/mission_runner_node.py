@@ -6,14 +6,17 @@
 """
 import json
 import math
+import os
 import time
 
 import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import PoseArray, PoseStamped, Twist
 from nav_msgs.msg import Odometry
-from sensor_msgs.msg import BatteryState, LaserScan
-from std_msgs.msg import Bool, String
+from sensor_msgs.msg import BatteryState, LaserScan, RegionOfInterest
+from std_msgs.msg import Bool, Int32MultiArray, String
+from slam_toolbox.srv import SaveMap as SlamSaveMap
+from follow_logic import pick_target, compute_follow_twist
 
 
 def yaw_from_quat(q):
@@ -66,10 +69,14 @@ class MissionRunnerNode(Node):
         self.follow_mode = 'trace'
         self.follow_locked = False
         self.roi = None
-        self.target_cx = None
-        self.target_area = 0.0
+        self.lock_box = None
+        self.latest_dets = []
         self.target_ts = 0.0
-        self.img_area = 640.0 * 360.0
+        self._nav_anchor = None
+        self._unstuck_until = 0.0
+        self._unstuck_dir = 1.0
+        self._save_map_inflight = False
+        self._save_map_target_path = ''
 
         self.pub_auto = self.create_publisher(Twist, '/cmd_vel_auto', 10)
         self.pub_mode = self.create_publisher(String, '/robot_mode', 10)
@@ -92,7 +99,10 @@ class MissionRunnerNode(Node):
         self.create_subscription(String, '/control/mode_request', self.on_mode_req, 10)
         self.create_subscription(String, '/map_convert_cmd', self.on_map_cmd, 10)
         self.create_subscription(String, '/follow/mode_cmd', self.on_follow_mode, 10)
+        self.create_subscription(RegionOfInterest, '/follow/roi', self.on_follow_roi, 10)
+        self.create_subscription(Int32MultiArray, '/follow/lock', self.on_follow_lock, 10)
         self.create_subscription(String, '/yolo_detections', self.on_yolo, 10)
+        self._save_map_cli = self.create_client(SlamSaveMap, '/slam_toolbox/save_map')
         self.create_subscription(String, '/test_condition', self.on_test, 10)
 
         self._cpu_prev = self._read_cpu_times()
@@ -185,18 +195,35 @@ class MissionRunnerNode(Node):
         return best
 
     def drive_toward(self, tx, ty, max_lin=0.8, tol=0.28):
-        """返回 True 表示到达目标点（在 /odom 坐标系下）。避障使用真实 /scan 扇区距离。"""
+        """返回 True 表示到达目标点（在 /odom 坐标系下）。避障与停滞脱困均只发速度指令，绝不直接改位置。"""
         dx, dy = tx - self.x, ty - self.y
         dist = math.hypot(dx, dy)
+        now = time.monotonic()
         if dist <= tol:
+            self._nav_anchor = None
             return True
+        if now < self._unstuck_until:
+            self._auto_twist(-0.25, self._unstuck_dir * 0.6)
+            return False
+        target_key = (round(tx, 3), round(ty, 3))
+        if self._nav_anchor is None or self._nav_anchor[3] != target_key:
+            self._nav_anchor = (self.x, self.y, now, target_key)
+        front_d = self.sector_min(-0.45, 0.45)
+        left_d = self.sector_min(0.4, 1.3)
+        right_d = self.sector_min(-1.3, -0.4)
+        if now - self._nav_anchor[2] > 3.0:
+            moved = math.hypot(self.x - self._nav_anchor[0], self.y - self._nav_anchor[1])
+            if moved < 0.08 and front_d < 1.2:
+                self._unstuck_until = now + 1.0
+                self._unstuck_dir = 1.0 if left_d >= right_d else -1.0
+            self._nav_anchor = (self.x, self.y, now, target_key)
+            if now < self._unstuck_until:
+                self._auto_twist(-0.25, self._unstuck_dir * 0.6)
+                return False
         target_yaw = math.atan2(dy, dx)
         err = norm_angle(target_yaw - self.theta)
         ang = clamp(1.8 * err, -1.1, 1.1)
         lin = max_lin * max(0.0, math.cos(err))
-        front_d = self.sector_min(-0.45, 0.45)
-        left_d = self.sector_min(0.4, 1.3)
-        right_d = self.sector_min(-1.3, -0.4)
         if front_d < 1.1:
             # 反应式避障：减速并朝空旷侧绕行
             lin = min(lin, 0.22)
@@ -239,6 +266,8 @@ class MissionRunnerNode(Node):
             self.task_reason = ''
             self.task_note = '任务链已启动（Gazebo 物理闭环执行）'
             self.last_progress = 0.0
+            self._photo_fired_idx = -1
+            self._nav_anchor = None
             self.insp_status = 'idle'
             self.follow_running = False
             self.get_logger().info(f'开始执行任务链，共 {len(steps)} 步')
@@ -297,27 +326,80 @@ class MissionRunnerNode(Node):
         try:
             j = json.loads(msg.data)
             self.follow_running = bool(j.get('running', False)) and not self.estop_active
-            if j.get('mode'):
+            if j.get('mode') in ('trace', 'parallel', 'orbit'):
                 self.follow_mode = str(j['mode'])
+            if not self.follow_running:
+                self.lock_box = None
+                self.follow_locked = False
+                self.roi = None
         except Exception:
             pass
+
+    def on_follow_roi(self, msg: RegionOfInterest):
+        # 重新框选替换旧锁定（与前端 sendRoi 清 lockedTargetId 行为一致）
+        if int(msg.width) > 0 and int(msg.height) > 0:
+            self.roi = (float(msg.x_offset), float(msg.y_offset), float(msg.x_offset + msg.width), float(msg.y_offset + msg.height))
+        else:
+            self.roi = None
+        self.lock_box = None
+        self.follow_locked = False
+
+    def on_follow_lock(self, msg: Int32MultiArray):
+        d = list(msg.data or [])
+        if len(d) >= 2 and int(d[0]) == -1 and int(d[1]) == -1:
+            self.follow_locked = False
+            self.lock_box = None
+        elif len(d) >= 6:
+            self.lock_box = (float(d[2]), float(d[3]), float(d[4]), float(d[5]))
+            self.follow_locked = True
 
     def on_yolo(self, msg: String):
         try:
             j = json.loads(msg.data)
             dets = j.get('detections') or []
+            self.latest_dets = dets
             if dets:
-                # 若锁定过目标优先匹配位置相近目标；未锁定选面积最大目标（真实像素外接框）
-                d = max(dets, key=lambda b: max(0, b['x_max'] - b['x_min']) * max(0, b['y_max'] - b['y_min']))
-                self.target_cx = (float(d['x_min']) + float(d['x_max'])) / 2.0
-                self.target_area = max(1.0, (float(d['x_max']) - float(d['x_min'])) * (float(d['y_max']) - float(d['y_min'])))
                 self.target_ts = time.monotonic()
         except Exception:
             pass
 
     def on_map_cmd(self, msg: String):
+        # 真实调用官方 slam_toolbox /slam_toolbox/save_map 服务把当前激光建图写成 PGM/YAML（非阻塞异步回调，不直写假 done）
+        try:
+            cmd = str(json.loads(msg.data).get('cmd', ''))
+        except Exception:
+            cmd = ''
+        if cmd != 'save_map':
+            m = String(); m.data = json.dumps({'status': 'error', 'detail': f'不支持的地图命令: {cmd or "空"}', 'timestamp': int(time.time() * 1000)})
+            self.pub_mapst.publish(m)
+            return
+        if self._save_map_inflight:
+            return
+        if not self._save_map_cli.service_is_ready():
+            m = String(); m.data = json.dumps({'status': 'error', 'detail': 'SLAM 地图保存服务 /slam_toolbox/save_map 未就绪', 'timestamp': int(time.time() * 1000)})
+            self.pub_mapst.publish(m)
+            return
+        map_dir = os.environ.get('UGV_MAP_SAVE_DIR', os.path.expanduser('~/ugv_server/data/maps'))
+        os.makedirs(map_dir, exist_ok=True)
+        self._save_map_target_path = os.path.join(map_dir, f'slam_map_{int(time.time() * 1000)}')
+        req = SlamSaveMap.Request()
+        req.name.data = self._save_map_target_path
+        self._save_map_inflight = True
+        fut = self._save_map_cli.call_async(req)
+        fut.add_done_callback(self._on_save_map_done)
+        self.get_logger().info(f'已调用官方 SLAM save_map 服务保存当前建图: {self._save_map_target_path}')
+
+    def _on_save_map_done(self, fut):
+        self._save_map_inflight = False
+        try:
+            res = fut.result()
+            ok_save = res is not None and int(res.result) == 0
+            status = 'done' if ok_save else 'error'
+            detail = f'SLAM 地图已保存至 {self._save_map_target_path}.pgm/.yaml' if ok_save else f'SLAM save_map 服务返回错误码 {getattr(res, "result", "None")}'
+        except Exception as e:
+            status, detail = 'error', f'SLAM 保存调用异常: {e}'
         m = String()
-        m.data = json.dumps({'status': 'done', 'detail': '地图操作已由仿真定位地图服务处理', 'timestamp': int(time.time() * 1000)})
+        m.data = json.dumps({'status': status, 'detail': detail, 'path': self._save_map_target_path, 'timestamp': int(time.time() * 1000)})
         self.pub_mapst.publish(m)
 
     def on_control_tick(self):
@@ -325,19 +407,18 @@ class MissionRunnerNode(Node):
             self._auto_twist(0.0, 0.0)
             return
 
-        # 跟随模式优先于巡检（不打断 AI 任务链，除非任务链未在运行）
+        # 跟随模式：不打断运行中的 AI 任务链；无目标超 0.6s 停车等待（感知看门狗，不盲目自转）
         if self.follow_running and self.task_status != 'running':
             now = time.monotonic()
-            if self.target_cx is not None and now - self.target_ts < 1.0:
-                err = (self.target_cx - 320.0) / 320.0  # 目标偏离画面中心比例（右正左负）
-                ang = -clamp(1.6 * err, -1.2, 1.2)  # 目标在右则右转（angular.z 为负）
-                desired_area = 0.09 * self.img_area
-                ratio = self.target_area / desired_area
-                lin = 0.45 if ratio < 0.85 else (-0.25 if ratio > 1.25 else 0.0)
-                self._auto_twist(lin, ang)
+            target = None
+            if self.target_ts and now - self.target_ts < 0.6:
+                target = pick_target(self.latest_dets, self.roi, self.lock_box)
+            if target is None:
+                self._auto_twist(0.0, 0.0)
             else:
-                # 视野内暂无目标，原地慢转搜索真实图像目标
-                self._auto_twist(0.0, 0.4)
+                front_d = self.sector_min(-0.45, 0.45)
+                lin, ang = compute_follow_twist(self.follow_mode, target, 640, 360, front_d)
+                self._auto_twist(lin, ang)
             return
 
         if self.task_status == 'running':

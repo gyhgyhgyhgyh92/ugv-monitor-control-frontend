@@ -23,6 +23,7 @@ export function createStateStore() {
     localizationLost: false,
     obstacleDistance: null,
     lastMsgAt: 0,
+    heartbeatAt: 0, // 仅由车端心跳话题 /vehicle/telemetry 刷新的后端本地接收时间
     bridgeConnected: false,
   }
 
@@ -124,6 +125,7 @@ export function createStateStore() {
         const j = JSON.parse(msg.data)
         if (j && typeof j === 'object') {
           s.telemetry = j
+          s.heartbeatAt = now
           if (typeof j.localizationLost === 'boolean') s.localizationLost = j.localizationLost
           if (typeof j.obstacleDistance === 'number' && Number.isFinite(j.obstacleDistance)) s.obstacleDistance = j.obstacleDistance
         }
@@ -132,8 +134,10 @@ export function createStateStore() {
   }
 
   function currentPose() {
-    if (s.amcl) return s.amcl
+    // 控制/规划/轨迹统一在里程计 odom 坐标系下（与 mission_runner 导航所用 /odom 完全同源），
+    // 避免 SLAM 扫描匹配修正（map 系）跳变时控制目标点与车端里程计坐标系错位十几米；无 odom 才回退 amcl。
     if (s.odom) return s.odom
+    if (s.amcl) return s.amcl
     return { x: 0, y: 0, theta: 0 }
   }
 

@@ -26,7 +26,7 @@
 npm install
 ```
 
-### 方式一：开发一键启动（推荐）
+### 方式一：本地离线开发一键启动（Mock 备用）
 
 ```bash
 npm run dev
@@ -76,6 +76,7 @@ cp .env.example .env.local
 ### 高德地图（默认）与离线回退
 
 - `VITE_MAP_PROVIDER=amap` 为默认。填入 `VITE_AMAP_KEY` 与 `VITE_AMAP_SECURITY_CODE` 后自动加载高德 JS API 2.0 在线地图。
+- 高德展示层已内置离线确定性 **WGS-84 → GCJ-02 坐标转换**（车标/轨迹贴合高德道路，点击/拖拽回调反算回 WGS-84 供业务使用；Leaflet 与后端坐标保持原始 WGS-84 不变）。
 - **未填 Key 时自动回退 Leaflet + 本地离线园区底图**（`public/map-offline/campus-base.png` + 网格矢量层），零外部瓦片请求，全部定位、航向角、三色轨迹、时间筛选、路径规划与途经点调整功能均可本地验收。
 
 ### 方式 A（正式零 Mock 联调，N01 已实测）：Linux VM 物理仿真 + VM 真实后端
@@ -100,7 +101,7 @@ VITE_API_BASE_URL=
 - **正式零 Mock 访问入口**：在浏览器直接打开 VM 托管的前端 **http://192.168.88.128:3001**（`admin/admin123`）。前端静态包、全部 REST、`/api/ws`、rosbridge、MJPEG 视频全部来自 VM；Windows 本机**不需要也不应该启动** `mock-server` 或 `npm start`。
 - **零 Mock 行为约定**：历史轨迹/传感器、告警与操作日志全部由 VM 后端实时采集落库（数据库首次初始化只有 3 个账号、6 条默认阈值规则、3 个出厂模板，历史/告警/日志严格 0 预填）；前视摄像头接真实 Gazebo 物理相机 MJPEG（`http://192.168.88.128:8080/stream?topic=/camera/image_raw`），后/左/右三路如实提示「物理相机未接入」；告警页的「场景注入」按钮替换为「真实工况测试」按钮（调 `POST /api/control/test-condition` 只下发控制指令，由规则引擎按真实遥测触发告警）；历史回放页展示任务过程真实相机抓拍照片或如实提示无抓拍。
 - **相机帧率如实说明**：目标分辨率 640×360 已保持，但 VM 未启用硬件 3D 加速（VMware 3D 曾导致桌面死机），CPU `llvmpipe` 软渲染下前视相机实测平均约 **3.0 Hz**（SDF `update_rate` 为 10，激光实测约 9.9 Hz），未虚标帧率。
-- **本机开发态连接 VM（可选）**：若用 `npm run dev` 在 external 模式下调试前端，须额外设置 `VITE_DEV_PROXY_TARGET=http://192.168.88.128:3001`（否则 Vite 会把 `/api` 代理到本机 `localhost:3001`），或直接用 VM 托管地址 `http://192.168.88.128:3001`。
+- **本机开发态连接 VM（可选）**：`external` 模式下运行 `npm run dev` 会**自动跳过本机 Mock 与本地 HLS 预生成**，只启动 Vite，并把 `/api` 默认代理到 `VITE_ROSBRIDGE_URL` 所在 VM 的 `3001`（也可设 `VITE_DEV_PROXY_TARGET` 显式覆盖）；`npm run preview` 同样带有代理。也可直接用 VM 托管地址 `http://192.168.88.128:3001`。
 - **VM 内官方 rosbridge 启动文件名**：`ros2 launch rosbridge_server rosbridge_websocket_launch.xml`（Humble 实际文件名是 `.xml` 结尾，不是旧文档误写的 `rosbridge_websocket.launch`）。
 
 ### 方式 B（离线演示/回归备用，代码保留）：切回本机 Mock 模式
@@ -133,9 +134,9 @@ NO_PROXY=127.0.0.1,localhost node scripts/run-e2e.mjs spec responsive.spec.ts  #
 node scripts/mock-selftest.mjs                                # Mock 服务 12 组自测
 ```
 
-本机实测：`lint` 0 error（13 warning）、Vitest **17 文件 75 例全通过**、`npm run build`（`vue-tsc` + `vite build`）通过、离线备用 Mock 模式生产 E2E **28/28 全通过**（`test-results/e2e-results.json`：`expected:28, unexpected:0`）、开发态 E2E **1/1 通过**（`e2e-dev-results.json`）、Mock 自测 **12 组全 PASS**、高德在线底图实测通过（`R22` 已标 ✅，`test-results/r22-amap-report.json`）。
+本机实测：`lint` **0 error / 0 warning**、Vitest **18 文件 86 例全通过**、`npm run build`（`vue-tsc` + `vite build`）通过、离线备用 Mock 模式生产 E2E **28/28 全通过**（`test-results/e2e-results.json`：`expected:28, unexpected:0`）、开发态 E2E **1/1 通过**（`e2e-dev-results.json`）、Mock 自测 **12 组全 PASS**、高德在线底图实测通过（`R22` 已标 ✅，`test-results/r22-amap-report.json`）。
 
-零 Mock VM 在线联调（`N01`）实测：执行 `node scripts/verify-zero-mock-vm.mjs 192.168.88.128`（或设环境变量 `VM_IP=192.168.88.128`），**12/12 项检查全部通过**（报告 `test-results/zero-mock-vm-report.json` `pass: true`，截图 `test-results/screenshots/zero-mock-*.png`）。报告逐项核验：本机 3001/9090 无 Mock 监听、后端 `zeroMockBackend: true`、真实 GPS/电量/速度/里程计、ROS 关键话题（`/odom`、`/scan`、`/map`、`/camera/image_raw`、`/battery_state`）与 SLAM 地图、物理手动位移、急停 HTTP 423 与解锁回执、任务进度增长与暂停零偏差冻结及终止、无 Mock 按钮且 5 种真实工况 5/5 由规则引擎产生新告警、历史轨迹零预填且 `ts >= dbCreatedAt`、前视 `640×360` MJPEG 出图且两帧不同与其余 3 路离线提示、跟随弹窗真实图传、`pageErrors` 为 0。E2E 启动器 `scripts/run-e2e.mjs` 会自动以离线 Leaflet + Mock 环境运行测试，不受 `.env.local` 的 external/高德配置影响；跑完 `prod`/`spec` E2E 后本机 `dist/` 会被重建为离线版，需再执行 `npm run build` 恢复 external 正式构建。
+零 Mock VM 在线联调（`N01`）实测：执行 `node scripts/verify-zero-mock-vm.mjs 192.168.88.128`（追加 `--with-reconnect` 可同时跑 rosbridge 重启断连重连实测），最新一轮 **19/19 项检查全部通过**（包含 6 类告警全部真实触发、点云无假兜底、跟随多模式闭环、完整任务跑完与真实抓拍回放匹配、地图快照与官方 SLAM 保存服务落盘、真实 rosbridge 断连重连）（报告 `test-results/zero-mock-vm-report.json` `pass: true`，截图 `test-results/screenshots/zero-mock-*.png`）。报告逐项核验：本机 3001/9090 无 Mock 监听、后端 `zeroMockBackend: true`、真实 GPS/电量/速度/里程计、ROS 关键话题（`/odom`、`/scan`、`/map`、`/camera/image_raw`、`/battery_state`）与 SLAM 地图、物理手动位移、急停 HTTP 423 与解锁回执、任务进度增长与暂停零偏差冻结及终止、无 Mock 按钮且 5 种真实工况 5/5 由规则引擎产生新告警、历史轨迹零预填且 `ts >= dbCreatedAt`、前视 `640×360` MJPEG 出图且两帧不同与其余 3 路离线提示、跟随弹窗真实图传、`pageErrors` 为 0。E2E 启动器 `scripts/run-e2e.mjs` 会自动以离线 Leaflet + Mock 环境运行测试，不受 `.env.local` 的 external/高德配置影响；跑完 `prod`/`spec` E2E 后本机 `dist/` 会被重建为离线版，需再执行 `npm run build` 恢复 external 正式构建。
 
 ## 6. 常见问题
 
@@ -145,7 +146,7 @@ node scripts/mock-selftest.mjs                                # Mock 服务 12 �
 | ffmpeg 找不到或 RTMP 转流失败 | 将 ffmpeg 加入 PATH，或设置 `FFMPEG_BIN=D:\ffmpeg_\bin\ffmpeg.exe` |
 | 浏览器未自动播放视频 | 浏览器自动播放策略要求用户交互；点击页面任意处或视频的播放按钮即可 |
 | 地图显示离线园区底图 | 未配置 `VITE_AMAP_KEY` 属预期回退；若已填 Key 仍回退，鼠标悬停角标「Leaflet 本地离线底图」查看降级原因。改 `.env.local` 后需重启 `npm run dev`（生产模式需先 `npm run build` 再 `npm start`） |
-| 高德车标/轨迹相对真实道路有偏移 | 模拟车坐标按离线底图设定，前端未做 WGS-84→GCJ-02 坐标系转换；不影响高德底图加载与地图功能验收 |
+| 高德车标/轨迹位置微调 | 已默认启用 WGS-84→GCJ-02 展示层纠偏；若换区域或看到细微偏差，检查当前定位源（Gazebo navsat 或真实 GPS）精度 |
 | 急停后无法恢复控制 | 点击「确认解锁」，须收到后端 `/api/control/estop/release` 成功回执后才解除锁定 |
 | 指令失败弹窗 | 连续失败并重发 3 次后提示检查设备连接；急停指令不重试以保证立即下发 |
 

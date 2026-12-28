@@ -66,6 +66,62 @@ function writeRosMapFiles(mapDir, payload) {
   return { pgmPath: base + '.pgm', yamlPath: base + '.yaml', ts }
 }
 
+function defaultFindMissionRunnerPids() {
+  const out = []
+  let entries = []
+  try { entries = fs.readdirSync('/proc') } catch { return out }
+  for (const name of entries) {
+    if (!/^\d+$/.test(name)) continue
+    const pid = Number(name)
+    if (pid === process.pid) continue
+    try {
+      const cmd = fs.readFileSync('/proc/' + name + '/cmdline', 'utf8').replace(/\0/g, ' ')
+      if (cmd.includes('mission_runner_node.py')) out.push(pid)
+    } catch { /* 进程在读取间退出 */ }
+  }
+  return out
+}
+
+/** 可注入 findPids/killFn/定时器的进程暂停控制器：用真实 SIGSTOP/SIGCONT 暂停目标进程，定时与 cancel 均保证 SIGCONT 恢复。 */
+export function createProcessPauseController(options = {}) {
+  const findPids = options.findPids || defaultFindMissionRunnerPids
+  const pauseMs = options.pauseMs || 5000
+  const killFn = options.killFn || ((pid, sig) => process.kill(pid, sig))
+  const setTimer = options.setTimer || ((fn, ms) => setTimeout(fn, ms))
+  const clearTimer = options.clearTimer || ((t) => clearTimeout(t))
+  let timer = null
+  let activePids = []
+
+  const resumeAll = () => {
+    for (const pid of activePids) {
+      try { killFn(pid, 'SIGCONT') } catch { /* 进程已退出或已结束时忽略 */ }
+    }
+    activePids = []
+  }
+
+  return {
+    trigger() {
+      if (timer) return { status: 'in_progress' }
+      const pids = (findPids() || []).filter((p) => Number.isInteger(p) && p > 0 && p !== process.pid)
+      const stopped = []
+      for (const pid of pids) {
+        try { killFn(pid, 'SIGSTOP'); stopped.push(pid) } catch { /* 跳过发信号失败的目标 */ }
+      }
+      if (!stopped.length) return { status: 'no_target' }
+      activePids = stopped
+      timer = setTimer(() => {
+        timer = null
+        resumeAll()
+      }, pauseMs)
+      return { status: 'started', pids: stopped }
+    },
+    cancel() {
+      if (timer) { clearTimer(timer); timer = null }
+      resumeAll()
+    },
+  }
+}
+
 export async function createRealServer(options = {}) {
   const dataDir = options.dataDir || path.join(__dirname, 'data')
   fs.mkdirSync(dataDir, { recursive: true })
@@ -95,6 +151,10 @@ export async function createRealServer(options = {}) {
   const trackTimeouts = new Set()
   const every = (fn, ms) => { const t = setInterval(fn, ms); trackIntervals.add(t); return t }
   const later = (fn, ms) => { const t = setTimeout(() => { trackTimeouts.delete(t); fn() }, ms); trackTimeouts.add(t); return t }
+  const offlinePause = options.offlinePauseController || createProcessPauseController({
+    setTimer: later,
+    clearTimer: (t) => { clearTimeout(t); trackTimeouts.delete(t) },
+  })
 
   // ---------- /api/ws 实时总线 ----------
   const wssApi = new WebSocketServer({ noServer: true, perMessageDeflate: false })
@@ -212,10 +272,11 @@ export async function createRealServer(options = {}) {
   function recordTrackNow(now = Date.now()) {
     // 轨迹：有新鲜真实定位（amcl 或 odom，优先新鲜 amcl）且 ROS 桥在线才记录，绝不回退 (0,0) 假坐标
     if (!store.isOnline(now, 3000)) return false
-    const amclFresh = store.state.amcl && now - store.state.amcl.at <= 3000
     const odomFresh = store.state.odom && now - store.state.odom.at <= 3000
+    const amclFresh = store.state.amcl && now - store.state.amcl.at <= 3000
     if (!amclFresh && !odomFresh) return false
-    const pose = amclFresh ? store.state.amcl : store.state.odom
+    // 轨迹统一使用 odom 里程计坐标系（与控制端一致，不因 SLAM map 修正产生跳变折线）
+    const pose = odomFresh ? store.state.odom : store.state.amcl
     let lat, lng
     if (store.state.gps) {
       lat = Number(store.state.gps.lat.toFixed(8))
@@ -251,6 +312,12 @@ export async function createRealServer(options = {}) {
   }
   every(() => recordTrackNow(), 500)
   every(() => recordSensorNow(), 1000)
+  // 历史保留期：默认只保留最近 7 天，防止长期运行 SQLite 无限膨胀
+  const pruneOldHistory = () => {
+    try { db.pruneHistory(Date.now() - 7 * 24 * 3600 * 1000) } catch (e) { logger.warn?.('[history] 清理过期历史失败:', e?.message || e) }
+  }
+  pruneOldHistory()
+  every(pruneOldHistory, 24 * 3600 * 1000)
 
   // ---------- 路由 ----------
   app.post('/api/auth/login', (req, res) => {
@@ -360,6 +427,14 @@ export async function createRealServer(options = {}) {
   app.post('/api/control/test-condition', requirePerm('control:manual'), (req, res) => {
     const condition = String(req.body?.condition || '')
     if (!ALLOWED_CONDITIONS.has(condition)) return res.status(200).json({ code: 400, msg: '不支持的测试工况类型' })
+    if (condition === 'sensor_offline') {
+      // 真实暂停车端 mission_runner 进程 5 秒（心跳与自主控制同时真实中断，cmd_mux 500ms 看门狗自动刹停），绝不直写告警表
+      const r = offlinePause.trigger()
+      if (r.status === 'in_progress') return ok(res, { accepted: false, inProgress: true, condition }, '断流测试进行中，请等待自动恢复')
+      if (r.status === 'no_target') return res.status(503).json({ code: 503, msg: '未找到运行中的 mission_runner 进程，断流测试未执行' })
+      addLog({ username: req.auth.username, role: req.auth.role, commandType: 'test_condition', params: { condition, pids: r.pids }, result: 'success', message: '已暂停真实 mission_runner 进程 5 秒，离线告警由规则引擎按心跳超时触发' })
+      return ok(res, { accepted: true, condition, sentToRos: false, mechanism: 'process_sigstop', durationMs: 5000 }, '已暂停真实遥测节点 5 秒（告警由规则引擎按真实心跳超时触发）')
+    }
     const sent = rosClient.publish('/test_condition', 'std_msgs/msg/String', {
       data: JSON.stringify({ condition, ts: Date.now() }),
     })
@@ -570,7 +645,8 @@ export async function createRealServer(options = {}) {
   app.get('/api/history/sensors', authRequired, (req, res) => {
     const from = parseTimeParam(req.query.from)
     const to = parseTimeParam(req.query.to)
-    res.json({ code: 200, data: db.querySensor(from, to) })
+    const maxPoints = Number(req.query.maxPoints) || 3000
+    res.json({ code: 200, data: db.querySensor(from, to, maxPoints) })
   })
   // 拍照真实落盘：收到任务执行节点 /snapshot/request 请求后，从官方 web_video_server 抓真实相机 JPEG 存盘
   const photoDir = path.join(dataDir, 'photos')
@@ -585,6 +661,7 @@ export async function createRealServer(options = {}) {
       if (resp.ok) {
         const buf = Buffer.from(await resp.arrayBuffer())
         if (buf.length > 200) {
+          // 以 JPEG 写入完成的墙钟时间作为拍摄落盘时间戳（用于历史回放游标匹配）
           const ts = Date.now()
           fs.writeFileSync(path.join(photoDir, `photo_${ts}.jpg`), buf)
           addLog({ commandType: 'photo_capture', params: { file: `photo_${ts}.jpg`, bytes: buf.length }, message: '前视物理相机真实抓拍已保存' })
@@ -598,17 +675,25 @@ export async function createRealServer(options = {}) {
   })
 
   app.get('/api/history/photos', authRequired, (req, res) => {
-    let files = []
+    let items = []
     try {
-      files = fs.readdirSync(photoDir).filter((f) => /\.(jpg|jpeg|png)$/i.test(f)).sort().reverse().slice(0, 100)
-    } catch { files = [] }
-    res.json({
-      code: 200,
-      data: files.map((f, i) => ({ id: `P${i}`, url: `/history-photos/${f}`, path: `/history-photos/${f}`, name: f, ts: Date.now() })),
-    })
+      items = fs.readdirSync(photoDir)
+        .filter((f) => /\.(jpg|jpeg|png)$/i.test(f))
+        .map((f) => {
+          const m = f.match(/photo_(\d+)\.(?:jpg|jpeg|png)$/i)
+          let ts = m ? Number(m[1]) : NaN
+          if (!Number.isFinite(ts)) {
+            try { ts = fs.statSync(path.join(photoDir, f)).mtimeMs } catch { ts = 0 }
+          }
+          return { id: f.replace(/\.[^.]+$/, ''), url: `/history-photos/${f}`, path: `/history-photos/${f}`, name: f, ts }
+        })
+        .sort((a, b) => b.ts - a.ts)
+        .slice(0, 100)
+    } catch { items = [] }
+    res.json({ code: 200, data: items })
   })
 
-  // 地图修补保存：写真实 ROS PGM/YAML 到 VM 磁盘并发布更新后的 OccupancyGrid
+  // 地图修补保存：把含画笔修补的栅格写入独立 PGM/YAML 快照文件，并发布到 /map_edited 回显（绝不抢占 SLAM 实时 /map）
   const mapSaveHandler = (req, res) => {
     try {
       const body = req.body || {}
@@ -625,8 +710,8 @@ export async function createRealServer(options = {}) {
         },
         data: (body.data || []).map((v) => (Number(v) < 0 ? -1 : Math.max(0, Math.min(100, Number(v) || 0)))),
       }
-      rosClient.publish('/map', 'nav_msgs/msg/OccupancyGrid', msg)
-      rosClient.publish('/map_convert_status', 'std_msgs/msg/String', { data: JSON.stringify({ status: 'done', detail: '修补地图已写入 VM 磁盘并发布', map_path: saved.yamlPath, timestamp: saved.ts }) })
+      rosClient.publish('/map_edited', 'nav_msgs/msg/OccupancyGrid', msg)
+      rosClient.publish('/map_convert_status', 'std_msgs/msg/String', { data: JSON.stringify({ status: 'done', detail: '修补地图快照已写入磁盘', map_path: saved.yamlPath, timestamp: saved.ts }) })
       addLog({ username: req.auth?.username || 'user', role: req.auth?.role || 'user', commandType: 'map_save', params: { file: saved.yamlPath, width: w, height: h }, message: '地图文件已保存到 VM 磁盘' })
       res.json({ code: 200, success: true, message: '地图保存成功', data: { ok: true, message: '地图已保存到 VM 磁盘', path: saved.yamlPath } })
     } catch (e) {
@@ -636,7 +721,7 @@ export async function createRealServer(options = {}) {
   for (const p of ['/api/map/save_edited', '/api/map/editor', '/map/save_edited', '/api/map/save', '/map/save']) app.post(p, authRequired, mapSaveHandler)
   app.get('/api/map/save_edited/health', (req, res) => res.json({ code: 200, ok: true, status: 'ok' }))
 
-  // 跟随：真实向 VM 转发跟随开关与参数，状态持久化在 meta 表，无 ROS 连接时如实返回失败
+  // 跟随：运行开关与模式由后端转发 /follow/mode_cmd；ROI/锁定由前端直发 ROS，后端如实同步记录状态
   const followState = { running: false, mode: 'trace', roi: null, locked: false, targetId: null, config: {} }
   const followReply = (res, detail, okFlag = true) => {
     if (!okFlag) return res.json({ code: 200, ok: false, detail, ...followState, data: { ...followState } })
@@ -644,13 +729,13 @@ export async function createRealServer(options = {}) {
   }
   const sendFollowMode = () => rosClient.publish('/follow/mode_cmd', 'std_msgs/msg/String', { data: JSON.stringify({ running: followState.running, mode: followState.mode }) })
 
-  app.post('/api/follow/start', (req, res) => {
+  app.post('/api/follow/start', authRequired, (req, res) => {
     followState.running = true
     const sent = sendFollowMode()
     if (!sent) { followState.running = false; return followReply(res, '跟随启动指令发送失败（rosbridge 未连接）', false) }
-    return followReply(res, '跟随模式启动指令已下发至仿真控制节点')
+    return followReply(res, '跟随启动指令已下发至车端控制节点')
   })
-  app.post('/api/follow/stop', (req, res) => {
+  app.post('/api/follow/stop', authRequired, (req, res) => {
     followState.running = false
     followState.roi = null
     followState.locked = false
@@ -658,23 +743,27 @@ export async function createRealServer(options = {}) {
     sendFollowMode()
     return followReply(res, '跟随模式已停止')
   })
-  app.post('/api/follow/config', (req, res) => {
-    if (req.body?.mode) followState.mode = String(req.body.mode)
+  app.post('/api/follow/config', authRequired, (req, res) => {
+    const mode = req.body?.mode !== undefined ? String(req.body.mode) : followState.mode
+    if (!['trace', 'parallel', 'orbit'].includes(mode)) return res.status(200).json({ code: 400, msg: '不支持的跟随模式（仅支持 trace / parallel / orbit）' })
+    followState.mode = mode
     followState.config = { ...followState.config, ...(req.body || {}) }
-    if (followState.running) sendFollowMode()
-    return followReply(res, '跟随参数已更新')
+    // 无论当前是否正在跟随都下发模式更新（携带真实 running 状态），使车端及时切换闭环律而不会误启动
+    const sent = sendFollowMode()
+    if (!sent) return followReply(res, '跟随模式已记录，但下发 ROS 失败（rosbridge 未连接）', false)
+    return followReply(res, '跟随模式已下发至车端控制节点')
   })
-  app.post('/api/follow/roi', (req, res) => {
+  app.post('/api/follow/roi', authRequired, (req, res) => {
     followState.roi = req.body || null
-    return followReply(res, '目标区域已由前端 ROS 话题同步发送')
+    return followReply(res, '框选区域状态已记录（框选坐标由前端同步发布至 ROS /follow/roi）')
   })
-  app.post('/api/follow/lock', (req, res) => {
+  app.post('/api/follow/lock', authRequired, (req, res) => {
     const body = req.body || {}
     followState.locked = body.locked !== undefined ? !!body.locked : body.target_id !== -1
     followState.targetId = body.target_id ?? null
-    return followReply(res, followState.locked ? '目标锁定状态已同步' : '目标锁定已解除')
+    return followReply(res, followState.locked ? '目标锁定状态已记录（锁定框由前端同步发布至 ROS /follow/lock）' : '目标锁定已解除')
   })
-  app.get('/api/follow/status', (req, res) => followReply(res, 'ok'))
+  app.get('/api/follow/status', authRequired, (req, res) => followReply(res, 'ok'))
 
   // 视频元信息：零 Mock 下不返回本地预录 HLS；外部模式前端直接使用 VM 8080 web_video_server MJPEG
   app.get('/api/video/hls-info', (req, res) => {
@@ -743,6 +832,7 @@ export async function createRealServer(options = {}) {
     },
     port() { return httpServer?.address()?.port || port },
     async stop() {
+      try { offlinePause.cancel() } catch { /* ignore */ }
       alarmEngine.stop()
       for (const t of trackIntervals) clearInterval(t)
       trackIntervals.clear()

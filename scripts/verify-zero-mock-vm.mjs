@@ -4,6 +4,7 @@
 //       且 Windows 本机未启动任何本地 mock-server。
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import net from 'node:net'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -22,6 +23,86 @@ if (!VM_IP) {
 }
 const BASE = process.env.ZERO_MOCK_BASE_URL || `http://${VM_IP}:3001`
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const SSH_KEY = process.env.VM_SSH_KEY || path.join(rootDir, 'test-results', 'ssh', 'id_ed25519')
+const KNOWN_HOSTS = process.env.VM_SSH_KNOWN_HOSTS || path.join(rootDir, 'test-results', 'ssh', 'known_hosts')
+const VM_USER = process.env.VM_SSH_USER || 'ugv'
+const SSH_BASE = ['-i', SSH_KEY, '-o', 'StrictHostKeyChecking=yes', '-o', `UserKnownHostsFile=${KNOWN_HOSTS}`, '-o', 'ConnectTimeout=10', `${VM_USER}@${VM_IP}`]
+/** 通过 stdin 把脚本交给远端 bash -s 执行，避免远端命令行自匹配 pkill 或引号转义问题 */
+function sshBash(script, timeoutMs = 30000) {
+  return execFileSync('ssh', [...SSH_BASE, 'bash', '-s'], { input: script, encoding: null, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 })
+}
+async function dismissBlockingDialogs(page) {
+  for (let i = 0; i < 4; i++) {
+    const btn = page.locator('.el-message-box__btns button:visible, .el-overlay-message-box .el-button--primary:visible').first()
+    if ((await btn.count()) && await btn.isVisible().catch(() => false)) {
+      await btn.click().catch(() => {})
+      await sleep(300)
+    } else break
+  }
+}
+
+function wrapPi(a) { return Math.atan2(Math.sin(a), Math.cos(a)) }
+function yawOfQuat(q) { return Math.atan2(2 * ((q?.w || 1) * (q?.z || 0) + (q?.x || 0) * (q?.y || 0)), 1 - 2 * ((q?.y || 0) ** 2 + (q?.z || 0) ** 2)) }
+
+function rosPublishFor(topic, type, msg, durationMs) {
+  return new Promise((resolve) => {
+    const ws = new WebSocket(`ws://${VM_IP}:9090`)
+    const timer = setTimeout(() => {
+      try { ws.send(JSON.stringify({ op: 'publish', topic, msg: { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } } })); ws.close() } catch {}
+      resolve()
+    }, durationMs)
+    ws.on('open', () => {
+      ws.send(JSON.stringify({ op: 'advertise', topic, type }))
+      const iv = setInterval(() => { try { ws.send(JSON.stringify({ op: 'publish', topic, msg })) } catch {} }, 100)
+      setTimeout(() => clearInterval(iv), durationMs - 50)
+    })
+    ws.on('error', () => { clearTimeout(timer); resolve() })
+  })
+}
+
+function rosCallMapSaveAndWaitStatus(timeoutMs = 25000) {
+  return new Promise((resolve) => {
+    const ws = new WebSocket(`ws://${VM_IP}:9090`)
+    let replied = false
+    const finish = (val) => { if (!replied) { replied = true; clearTimeout(timer); try { ws.close() } catch {} resolve(val) } }
+    const timer = setTimeout(() => finish(null), timeoutMs)
+    ws.on('open', () => {
+      ws.send(JSON.stringify({ op: 'subscribe', topic: '/map_convert_status', throttle_rate: 0 }))
+      setTimeout(() => {
+        ws.send(JSON.stringify({ op: 'advertise', topic: '/map_convert_cmd', type: 'std_msgs/msg/String' }))
+        setTimeout(() => {
+          ws.send(JSON.stringify({ op: 'publish', topic: '/map_convert_cmd', msg: { data: JSON.stringify({ cmd: 'save_map' }) } }))
+        }, 300)
+      }, 400)
+    })
+    ws.on('message', (raw) => {
+      try {
+        const m = JSON.parse(raw.toString())
+        if (m.op === 'publish' && m.topic === '/map_convert_status' && m.msg?.data) {
+          const j = JSON.parse(m.msg.data)
+          if (j.status === 'done' || j.status === 'error' || j.status === 'failed') finish(j)
+        }
+      } catch {}
+    })
+    ws.on('error', () => finish(null))
+  })
+}
+
+function rosTrackOdom(durationMs) {
+  return new Promise((resolve) => {
+    const ws = new WebSocket(`ws://${VM_IP}:9090`)
+    const poses = []
+    const timer = setTimeout(() => { try { ws.close() } catch {} resolve(poses) }, durationMs)
+    ws.on('open', () => ws.send(JSON.stringify({ op: 'subscribe', topic: '/odom', throttle_rate: 100 })))
+    ws.on('message', (raw) => {
+      try {
+        const m = JSON.parse(raw.toString())
+        if (m.op === 'publish' && m.topic === '/odom') poses.push(m.msg.pose.pose)
+      } catch {}
+    })
+    ws.on('error', () => {})
+  })
+}
 
 const report = {
   timestamp: new Date().toISOString(),
@@ -175,11 +256,25 @@ try {
     ['/odom', '/scan', '/map'].every((t) => tNames.includes(t)) && !!odomMsg?.pose?.pose,
     { topicCount: tNames.length, required: report.metrics.requiredTopicsPresent })
 
-  // 4. 手动控制物理闭环：对比后端来自 /odom 的真实位置位移
+  // 4. 手动控制物理闭环：先原地转向用真实 /scan 确认前方净空跑道 >=2.5m，再按前进键对比真实里程计位移
+  for (let t = 0; t < 8; t++) {
+    const sc = await rosReadOnce('/scan')
+    let frontMin = 99
+    for (let i = 0; i < (sc?.ranges || []).length; i++) {
+      const a = Math.atan2(Math.sin((sc.angle_min || 0) + i * (sc.angle_increment || 0)), Math.cos((sc.angle_min || 0) + i * (sc.angle_increment || 0)))
+      if (Math.abs(a) <= 0.35) { const r = Number(sc.ranges[i]); if (Number.isFinite(r) && r >= (sc.range_min || 0.1) && r <= (sc.range_max || 12) && r < frontMin) frontMin = r }
+    }
+    if (frontMin >= 2.5) break
+    await rosPublishFor('/cmd_vel', 'geometry_msgs/msg/Twist', { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0.7 } }, 1200)
+    await sleep(500)
+  }
   await page.goto(BASE + '/control', { waitUntil: 'domcontentloaded' })
+  await sleep(1200)
+  await dismissBlockingDialogs(page)
   await page.waitForTimeout(2500)
   const s0 = await apiGet('/api/control/state', token)
   const p0 = s0.body?.data?.position || { x: 0, y: 0 }
+  await dismissBlockingDialogs(page)
   await page.getByTestId('dpad-up').hover()
   await page.mouse.down()
   await sleep(2400)
@@ -212,6 +307,7 @@ try {
     report.metrics.estop)
 
   // 6. AI 任务链闭环：下发 → 进度增长 → 暂停冻结 → 继续 → 终止
+  await dismissBlockingDialogs(page)
   await page.getByTestId('load-demo-chain').click()
   await page.waitForTimeout(400)
   await page.getByTestId('task-start-btn').click()
@@ -249,6 +345,7 @@ try {
     { condition: 'battery_drain', type: 'low_battery', timeoutMs: 30000 },
     { condition: 'env_temp_high', type: 'sensor_anomaly', timeoutMs: 25000 },
     { condition: 'loc_lost_test', type: 'loc_lost', timeoutMs: 25000 },
+    { condition: 'sensor_offline', type: 'offline', timeoutMs: 20000 },
   ]
   report.metrics.triggeredAlarms = []
   for (const spec of alarmSpecs) {
@@ -271,14 +368,29 @@ try {
       found: found ? { alarmId: found.alarmId, triggerValue: found.triggerValue, threshold: found.threshold, timestamp: found.timestamp, delayWallMsLocalMinusVm: clickAt - Number(found.timestamp) } : null,
     })
   }
+  // sensor_offline 真实暂停 mission_runner 5 秒后必须自动恢复心跳，且 offline 告警自动恢复 recovered=true
+  const offlineFound = report.metrics.triggeredAlarms.find((x) => x.condition === 'sensor_offline')?.found || null
+  let offlineAutoRecovered = false
+  if (offlineFound) {
+    const rec = await pollUntil(async () => {
+      const r = await apiGet('/api/ops/monitor/alarms', token)
+      const list = Array.isArray(r.body?.data) ? r.body.data : []
+      const a = list.find((x) => x.alarmId === offlineFound.alarmId)
+      return a && a.recovered === true ? a : null
+    }, 15000, 1200)
+    offlineAutoRecovered = !!rec
+  }
   await page.getByTestId('cond-normal').click().catch(() => {})
   await sleep(2000)
   await page.getByTestId('search-alarm-btn').click().catch(() => {})
   await sleep(1000)
   await page.screenshot({ path: path.join(shotDir, 'zero-mock-04-alarms.png'), fullPage: true })
+  report.metrics.offlineAutoRecovered = offlineAutoRecovered
+  const allSixFound = report.metrics.triggeredAlarms.filter((x) => x.found).length === alarmSpecs.length
+  const offlineTriggerValid = Number(offlineFound?.triggerValue || 0) > Number(offlineFound?.threshold || 3000)
   record('real-condition-alarms-rule-engine',
-    report.metrics.triggeredAlarms.filter((x) => x.found).length >= 3,
-    report.metrics.triggeredAlarms)
+    allSixFound && offlineAutoRecovered && offlineTriggerValid,
+    { allSixFound, offlineAutoRecovered, offlineTriggerValid, details: report.metrics.triggeredAlarms })
 
   // 8. 历史回放来自真实采集（无预填时间戳，轨迹有真实变化）
   const trk = await apiGet('/api/history/trajectory?maxPoints=2000', token)
@@ -312,6 +424,13 @@ try {
     nat.complete && nat.w > 0 && !shotA.equals(shotB) && rearHint.includes('未接入'),
     report.metrics.mjpeg)
 
+  // 9B. 点云散点图只渲染真实激光点（无 generateRingLidarPoints 假兜底）
+  const scatterStrong = await page.locator('.pointcloud-scatter-card .scatter-header strong').innerText().catch(() => '')
+  const scatterMatch = scatterStrong.match(/当前\s*(\d+)\s*点/)
+  const scatterCount = scatterMatch ? Number(scatterMatch[1]) : 0
+  const emptyHintCount = await page.getByTestId('pointcloud-empty-hint').count()
+  record('pointcloud-scatter-real-lidar-no-fake-ring', scatterCount >= 20 && emptyHintCount === 0, { scatterHeader: scatterStrong, scatterCount, emptyHintCount })
+
   // 10. 跟随弹窗真实物理相机画面
   await page.goto(BASE + '/monitor', { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(2500)
@@ -326,8 +445,228 @@ try {
   }, 15000, 1000)
   report.metrics.followPopupStream = followImgOk === true
   await page.screenshot({ path: path.join(shotDir, 'zero-mock-07-follow-popup.png'), fullPage: true })
-  await page.locator('.follow-btn').first().click().catch(() => {})
-  record('follow-popup-real-video', followImgOk === true, { streamReady: followImgOk })
+  record('follow-popup-real-video', followImgOk === true, { streamReady: followImgOk === true })
+
+  // 10B. 跟随模式切换闭环 + 环绕真实物理运动 + 锁定状态一致性 + 停止后物理停车
+  let blueSeen = false
+  for (let attempt = 0; attempt < 6 && !blueSeen; attempt++) {
+    const detMsg = await rosReadOnce('/yolo_detections', 3500).catch(() => null)
+    try { blueSeen = (JSON.parse(detMsg?.data || '{}').detections || []).length > 0 } catch { blueSeen = false }
+    if (!blueSeen) {
+      await rosPublishFor('/cmd_vel', 'geometry_msgs/msg/Twist', { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0.6 } }, 2000)
+      await sleep(500)
+    }
+  }
+  await page.locator('.follow-panel .mode-btn', { hasText: '环绕' }).click()
+  const modeSyncedOrbit = await pollUntil(async () => {
+    const st = await apiGet('/api/follow/status', token)
+    return st.body?.data?.mode === 'orbit' && st.body?.data?.running === true ? true : null
+  }, 10000, 800)
+
+  const posesPromise = rosTrackOdom(8000)
+  await sleep(8200)
+  const odomPoses = await posesPromise
+  let accumTurnRad = 0
+  for (let i = 1; i < odomPoses.length; i++) {
+    const y0 = yawOfQuat(odomPoses[i - 1].orientation)
+    const y1 = yawOfQuat(odomPoses[i].orientation)
+    accumTurnRad += Math.abs(wrapPi(y1 - y0))
+  }
+  const firstP = odomPoses[0]?.position || { x: 0, y: 0 }
+  const lastP = odomPoses[odomPoses.length - 1]?.position || { x: 0, y: 0 }
+  const orbitMovedMeters = Math.hypot(lastP.x - firstP.x, lastP.y - firstP.y)
+
+  await page.locator('.follow-panel .mode-btn', { hasText: '尾随' }).click()
+  const modeSyncedTrace = await pollUntil(async () => {
+    const st = await apiGet('/api/follow/status', token)
+    return st.body?.data?.mode === 'trace' ? true : null
+  }, 10000, 800)
+
+  await apiPost('/api/follow/lock', { locked: true, target_id: 0 }, token)
+  const stLocked = await apiGet('/api/follow/status', token)
+  await apiPost('/api/follow/lock', { locked: false, target_id: -1 }, token)
+  const stUnlocked = await apiGet('/api/follow/status', token)
+  const lockStateConsistent = stLocked.body?.data?.locked === true && stUnlocked.body?.data?.locked === false
+
+  await page.locator('.follow-panel .stop-btn').click()
+  const stoppedState = await pollUntil(async () => {
+    const st = await apiGet('/api/follow/status', token)
+    return st.body?.data?.running === false ? true : null
+  }, 10000, 800)
+  await sleep(2000)
+  const odomStop = await rosReadOnce('/odom')
+  const stopSpeed = Math.hypot(Number(odomStop?.twist?.twist?.linear?.x || 0), Number(odomStop?.twist?.twist?.linear?.y || 0))
+  const orbitMoved = accumTurnRad > 0.4 || orbitMovedMeters > 0.25
+  report.metrics.followLoop = { blueSeen, modeSyncedOrbit: !!modeSyncedOrbit, modeSyncedTrace: !!modeSyncedTrace, lockStateConsistent, orbitSamples: odomPoses.length, accumTurnRad: Number(accumTurnRad.toFixed(3)), orbitMovedMeters: Number(orbitMovedMeters.toFixed(3)), stoppedState: !!stoppedState, stopSpeed }
+  await page.screenshot({ path: path.join(shotDir, 'zero-mock-07b-follow-loop.png'), fullPage: true })
+  record('follow-modes-lock-and-orbit-physical-motion',
+    blueSeen && !!modeSyncedOrbit && !!modeSyncedTrace && lockStateConsistent && !!stoppedState && orbitMoved && stopSpeed < 0.08,
+    report.metrics.followLoop)
+
+  // 10C. 完整短任务链执行到 completed + 真实相机抓拍落盘与历史回放游标精确匹配
+  const ctrlState = await apiGet('/api/control/state', token)
+  const curPos = ctrlState.body?.data?.position || { x: 0, y: 0, theta: 0 }
+  const scanMsg = await rosReadOnce('/scan')
+  const corridorMinAt = (relA) => {
+    let best = 99
+    for (let i = 0; i < (scanMsg?.ranges || []).length; i++) {
+      const a = wrapPi((scanMsg.angle_min || 0) + i * (scanMsg.angle_increment || 0))
+      if (Math.abs(wrapPi(a - relA)) <= 0.3) {
+        const r = Number(scanMsg.ranges[i])
+        if (Number.isFinite(r) && r >= (scanMsg.range_min || 0.1) && r <= (scanMsg.range_max || 12) && r < best) best = r
+      }
+    }
+    return best
+  }
+  let bestRel = 0, bestScore = -1
+  for (let rel = -Math.PI; rel <= Math.PI; rel += 0.2) {
+    const d = corridorMinAt(rel)
+    const score = d - 0.4 * Math.abs(rel)
+    if (score > bestScore) { bestScore = score; bestRel = rel }
+  }
+  const openDist = corridorMinAt(bestRel)
+  const goalYaw = Number(curPos.theta || 0) + bestRel
+  const navDist = Math.min(1.5, Math.max(0.6, openDist * 0.45))
+  const tx = Number(curPos.x || 0) + navDist * Math.cos(goalYaw)
+  const ty = Number(curPos.y || 0) + navDist * Math.sin(goalYaw)
+  const steps = [
+    { type: 'nav', params: { x: Number(tx.toFixed(3)), y: Number(ty.toFixed(3)) } },
+    { type: 'photo', params: { camera: 'front' } },
+    { type: 'wait', params: { duration: 1 } },
+    { type: 'park', params: {} },
+  ]
+  const beforePhotosRes = await apiGet('/api/history/photos', token)
+  const beforePhotoIds = new Set((beforePhotosRes.body?.data || []).map((p) => String(p.id)))
+  const dispatchRes = await apiPost('/api/tasks/dispatch', { steps, commandId: 'vfy_full_' + Date.now() }, token)
+  // 先等待本轮任务的真实 running 帧到达，避免读到上一轮遗留的 stopped/completed 缓存快照
+  const sawFreshRunning = await pollUntil(async () => {
+    const r = await apiGet('/api/tasks/status', token)
+    return r.body?.data?.status === 'running' ? true : null
+  }, 8000, 250)
+  const finalTask = sawFreshRunning ? await pollUntil(async () => {
+    const r = await apiGet('/api/tasks/status', token)
+    const d = r.body?.data
+    if (d && (d.status === 'completed' || d.status === 'error' || d.status === 'stopped')) return d
+    return null
+  }, 60000, 1200) : null
+  await sleep(1500)
+  const afterPhotos1 = (await apiGet('/api/history/photos', token)).body?.data || []
+  await sleep(1500)
+  const afterPhotos2 = (await apiGet('/api/history/photos', token)).body?.data || []
+  const newPhotos = afterPhotos1.filter((p) => !beforePhotoIds.has(String(p.id)))
+  const targetPhoto = newPhotos[0] || null
+  const targetPhotoRepeat = targetPhoto ? afterPhotos2.find((p) => p.id === targetPhoto.id) : null
+  const tsStable = !!(targetPhoto && targetPhotoRepeat && Number(targetPhotoRepeat.ts) === Number(targetPhoto.ts))
+  let jpegValid = false, jpegBytes = 0
+  if (targetPhoto) {
+    const imgResp = await fetch(BASE + targetPhoto.url)
+    const imgBuf = Buffer.from(await imgResp.arrayBuffer())
+    jpegBytes = imgBuf.length
+    jpegValid = imgResp.status === 200 && imgBuf.length > 1000 && imgBuf[0] === 0xFF && imgBuf[1] === 0xD8
+  }
+
+  let historyPhotoMatched = false, matchedImgSrc = ''
+  await page.goto(BASE + '/history', { waitUntil: 'domcontentloaded' })
+  await page.waitForTimeout(2500)
+  await page.getByTestId('history-query-btn').click()
+  await page.waitForTimeout(3500)
+  if (targetPhoto) {
+    const trkRes = await apiGet('/api/history/trajectory?maxPoints=2000', token)
+    const trkRows = Array.isArray(trkRes.body?.data) ? trkRes.body.data : []
+    if (trkRows.length >= 2) {
+      const tMin = Number(trkRows[0].ts), tMax = Number(trkRows[trkRows.length - 1].ts)
+      const ratio = Math.min(0.995, Math.max(0.005, (Number(targetPhoto.ts) - tMin) / Math.max(1, tMax - tMin)))
+      const runway = page.getByTestId('trajectory-replay-panel').locator('.el-slider__runway').first()
+      const rbox = await runway.boundingBox()
+      if (rbox) await page.mouse.click(rbox.x + ratio * rbox.width, rbox.y + rbox.height / 2)
+      const photoImgOk = await pollUntil(async () => {
+        const loc = page.getByTestId('replay-real-photo')
+        if (!(await loc.count())) return null
+        const ok = await loc.evaluate((img) => img.complete && img.naturalWidth > 0).catch(() => false)
+        if (!ok) return null
+        matchedImgSrc = await loc.getAttribute('src').catch(() => '') || ''
+        return matchedImgSrc.includes(targetPhoto.name) ? true : null
+      }, 8000, 800)
+      historyPhotoMatched = !!photoImgOk
+    }
+  }
+  report.metrics.fullTaskAndPhoto = { sawFreshRunning: !!sawFreshRunning, openDist: Number(openDist.toFixed(2)), navDist: Number(navDist.toFixed(2)), target: { x: Number(tx.toFixed(2)), y: Number(ty.toFixed(2)) }, dispatchCode: dispatchRes.body?.code, finalStatus: finalTask?.status || null, finalProgress: finalTask?.progress, taskReason: finalTask?.reason || '', newPhotoCount: newPhotos.length, targetPhoto, tsStable, jpegBytes, jpegValid, historyPhotoMatched, matchedImgSrc }
+  await page.screenshot({ path: path.join(shotDir, 'zero-mock-08-history-real-photo.png'), fullPage: true })
+  record('full-task-completed-and-real-photo-replay',
+    dispatchRes.body?.code === 200 && finalTask?.status === 'completed' && Number(finalTask?.progress) === 100 && !!targetPhoto && tsStable && jpegValid && historyPhotoMatched,
+    report.metrics.fullTaskAndPhoto)
+
+  // 10D. 地图保存写真实独立 PGM/YAML 快照且不抢占实时 SLAM /map
+  const mw = 20, mh = 20
+  const gridData = new Array(mw * mh).fill(-1)
+  const markerCells = [0, 5, 25, 210, 399]
+  for (const idx of markerCells) gridData[idx] = 100
+  const saveMapRes = await apiPost('/api/map/save_edited', { width: mw, height: mh, resolution: 0.05, origin: { x: 0, y: 0 }, data: gridData }, token)
+  const yamlPath = saveMapRes.body?.data?.path || ''
+  const pgmPath = yamlPath.replace(/\.yaml$/, '.pgm')
+  let pgmCheckOk = false, pgmDetail = {}
+  if (saveMapRes.body?.code === 200 && /^[\w./-]+$/.test(pgmPath)) {
+    const pgm1 = sshBash(`cat '${pgmPath}'`)
+    const m = pgm1.toString('latin1').match(/^P5\s+(\d+)\s+(\d+)\s+(\d+)\s/)
+    const headerLen = m ? m[0].length : 0
+    const pw = m ? Number(m[1]) : 0, ph = m ? Number(m[2]) : 0
+    let pixelOk = !!(m && pw === mw && ph === mh && pgm1.length === headerLen + mw * mh)
+    const markerBytes = []
+    if (pixelOk) {
+      for (const idx of markerCells) {
+        const row = Math.floor(idx / mw), col = idx % mw
+        const pgmIndex = headerLen + (mh - 1 - row) * mw + col
+        markerBytes.push(pgm1[pgmIndex])
+        if (pgm1[pgmIndex] !== 0) pixelOk = false
+      }
+    }
+    await sleep(4000)
+    const pgm2 = sshBash(`cat '${pgmPath}'`)
+    const stableOnDisk = pgm1.equals(pgm2)
+    const liveSlam = await rosReadOnce('/map', 6000).catch(() => null)
+    const slamAlive = Number(liveSlam?.info?.width || 0) > 0
+    pgmCheckOk = pixelOk && stableOnDisk && slamAlive
+    pgmDetail = { yamlPath, pgmPath, pw, ph, headerLen, totalBytes: pgm1.length, markerBytes, stableOnDisk, slamWidth: liveSlam?.info?.width }
+  }
+  report.metrics.mapSave = { code: saveMapRes.body?.code, ...pgmDetail }
+  record('map-save-real-pgm-snapshot-no-slam-hijack', pgmCheckOk, report.metrics.mapSave)
+
+  // 10D2. 右侧「保存栅格地图」通道（/map_convert_cmd）真实调用官方 slam_toolbox save_map 落盘验证
+  const slamSaveStatus = await rosCallMapSaveAndWaitStatus(25000)
+  let slamSaveFilesOk = false
+  if (slamSaveStatus?.status === 'done' && typeof slamSaveStatus.path === 'string' && /^[\w./-]+$/.test(slamSaveStatus.path)) {
+    try {
+      sshBash(`test -s '${slamSaveStatus.path}.pgm' && test -s '${slamSaveStatus.path}.yaml' && head -c 2 '${slamSaveStatus.path}.pgm' | grep -q P5\n`)
+      slamSaveFilesOk = true
+    } catch { slamSaveFilesOk = false }
+  }
+  report.metrics.slamSaveService = { statusMsg: slamSaveStatus, filesOk: slamSaveFilesOk }
+  record('map-convert-cmd-real-slam-save-service', slamSaveStatus?.status === 'done' && slamSaveFilesOk, report.metrics.slamSaveService)
+
+  // 10E. 可选：重启官方 rosbridge 验证真实断连置灰/离线告警与自动重连恢复（--with-reconnect）
+  if (process.argv.includes('--with-reconnect')) {
+    sshBash('kill -TERM $(cat ~/ugv_sim/pids/rosbridge.pid) 2>/dev/null || true\npkill -TERM -f "rosbridge_server/rosbridge_websocket" 2>/dev/null || true\nsleep 1\nexit 0\n')
+    const sawBridgeDown = await pollUntil(async () => {
+      const info = await apiGet('/api/server/info')
+      return info.body?.data?.bridgeConnected === false ? true : null
+    }, 15000, 1000)
+    await page.goto(BASE + '/monitor', { waitUntil: 'domcontentloaded' }).catch(() => {})
+    const uiSawOffline = await pollUntil(async () => {
+      const txt = await page.getByTestId('card-network').innerText().catch(() => '')
+      return txt.includes('离线') ? true : null
+    }, 15000, 1000)
+    sshBash('cd ~/ugv_sim_pkg && ./sim_bringup.sh start\n', 90000)
+    const recoveredBridge = await pollUntil(async () => {
+      const info = await apiGet('/api/server/info')
+      return info.body?.data?.bridgeConnected === true ? true : null
+    }, 35000, 1500)
+    const uiBackOnline = await pollUntil(async () => {
+      const txt = await page.getByTestId('card-network').innerText().catch(() => '')
+      return txt.includes('在线') ? true : null
+    }, 25000, 1000)
+    report.metrics.reconnect = { sawBridgeDown: !!sawBridgeDown, uiSawOffline: !!uiSawOffline, recoveredBridge: !!recoveredBridge, uiBackOnline: !!uiBackOnline }
+    record('rosbridge-restart-real-offline-and-auto-reconnect', !!(sawBridgeDown && uiSawOffline && recoveredBridge && uiBackOnline), report.metrics.reconnect)
+  }
 
   // 11. 页面异常检查
   record('zero-page-errors', report.pageErrors.length === 0, { pageErrors: report.pageErrors, consoleErrorsSample: report.consoleErrors.slice(0, 10) })

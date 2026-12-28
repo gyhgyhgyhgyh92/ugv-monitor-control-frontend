@@ -173,7 +173,7 @@ const {
   followActive, stopFollow,
   streamNaturalWidth, streamNaturalHeight,
   scanEnabled, detections,
-  isLocked, lockedTargetId, lockedTarget,
+  isLocked, lockedTargetId,
   followMode, followModeLabel,
   roiBox,
   enableScan, sendRoi, lockTarget, unlockTarget, setFollowMode: setMode, updateStreamSize,

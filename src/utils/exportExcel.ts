@@ -5,7 +5,6 @@
  * Copyright (c) 2020-present, pure-admin (MIT)
  */
 
-import ExcelJS from "exceljs";
 import { downloadBlob } from "./download";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -30,6 +29,8 @@ export async function buildXlsxBuffer<T = any>(
   rows: T[],
   sheetName = "数据导出",
 ): Promise<Uint8Array> {
+  // 按需动态加载 exceljs：避免告警/历史页首次打开即下载约 1MB 表格引擎
+  const { default: ExcelJS } = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet(sheetName);
 

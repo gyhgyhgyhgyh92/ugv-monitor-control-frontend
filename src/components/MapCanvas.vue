@@ -899,8 +899,7 @@ function onPointerUp(e: MouseEvent) {
   isPanning = false
 }
 
-function onDoubleClick(e: MouseEvent) {
-  const { sx, sy } = getScreenCoords(e)
+function onDoubleClick() {
   if (mapStore.editorMode === 'wall-polygon' && mapStore.tempWallPoints.length >= 3) {
     mapStore.addWall({ id: 'w_' + Date.now(), shape: 'polygon', points: [...mapStore.tempWallPoints] })
     mapStore.tempWallPoints = []

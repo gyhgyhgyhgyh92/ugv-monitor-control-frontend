@@ -479,40 +479,4 @@ class RealRosApi implements RosApi {
   }
 }
 
-/** 保留主体原有 MockRosApi 占位导出以兼容旧引用（本工程默认使用真实 roslib 连本地 Mock 服务）。 */
-class MockRosApi implements RosApi {
-  private noop = () => {}
-  async connectRobot() { this.noop(); return true }
-  async connectUrl() { this.noop(); return true }
-  disconnectRobot() { this.noop() }
-  setAutoReconnect() { this.noop() }
-  setReconnectOptions() { this.noop() }
-  isAutoReconnectEnabled() { return false }
-  onReconnecting() { this.noop() }
-  onReconnectFailed() { this.noop() }
-  getReconnectInfo(): ReconnectInfo { return { reconnecting: false, attempt: 0, maxAttempts: 0, nextDelayMs: 0 } }
-  reconnectNow() { this.noop() }
-  isConnected() { return true }
-  async callServiceOnce() { return {} }
-  startMapping() { this.noop() }
-  saveMap() { this.noop() }
-  startLocalization() { this.noop() }
-  startNavigation() { this.noop() }
-  pauseNavigation() { this.noop() }
-  resumeNavigation() { this.noop() }
-  cancelNavigation() { this.noop() }
-  sendVelocity() { this.noop() }
-  publishTopic() { this.noop() }
-  onConnection(cb: () => void) { cb() }
-  onError() { this.noop() }
-  onClose() { this.noop() }
-  subscribeTopic() { this.noop() }
-  unsubscribeTopic() { this.noop() }
-  getTopics(cb: (t: TopicInfo[]) => void) { cb([]) }
-  subscribeAllTopics() { this.noop() }
-  unsubscribeAllTopics() { this.noop() }
-  getNumSubscribers(_t: string, cb: (n: number) => void) { cb(0) }
-}
-
 export const rosApi: RosApi = new RealRosApi()
-export const mockRosApi: RosApi = new MockRosApi()

@@ -180,10 +180,6 @@ export const useTaskChainStore = defineStore('taskChain', () => {
   function toggleExpand(id: string) { const n = nodes.value.find((n) => n.id === id); if (n) n.expanded = !n.expanded }
   function clearChain() { nodes.value = []; currentStep.value = 0; progress.value = 0 }
 
-  function buildPayload() {
-    return nodes.value.map((n) => ({ type: n.type, params: { ...n.params } }))
-  }
-
   /** 下发任务：走 REST Axios 封装（带服务端指令回执与最多重试 3 次），进度通过 rosbridge 实时回推。 */
   async function startChain(stepsOverride?: TaskNode[]) {
     if (!checkTaskPermission()) return false
@@ -323,7 +319,10 @@ export const useTaskChainStore = defineStore('taskChain', () => {
             try {
               useLogStore().add({ category: 'failure', commandType: 'AI任务执行', params: { currentStep: curStep, total: tot }, result: 'failed', message: reason })
             } catch { /* ignore */ }
-            ElMessageBox.alert(reason, '任务执行失败', { type: 'error', confirmButtonText: '知道了' }).catch(() => {})
+            // 仅当前会话正在执行的任务刚转为失败时弹阻断弹窗；新页面/重连订阅到历史遗留 error 只更新状态与日志不弹窗阻断操作
+            if (prev === 'running' || prev === 'paused') {
+              ElMessageBox.alert(reason, '任务执行失败', { type: 'error', confirmButtonText: '知道了' }).catch(() => {})
+            }
           }
         }
       } catch {
