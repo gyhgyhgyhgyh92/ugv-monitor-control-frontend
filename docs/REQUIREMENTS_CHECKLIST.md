@@ -181,3 +181,13 @@
 - 点云散点图移除假圆环兜底（实测真实 `/scan` 356 点），「遥测真实断流测试」（`sensor_offline`）通过真实暂停 `mission_runner` 进程 5 秒使 `offline` 告警超时触发并自动恢复，**6 类告警在零 Mock 下全部实测触发**。
 - 跟随补齐 ROI/锁定与平行/尾随/环绕三模式差速闭环（环绕实测驱动小车真实运动并停止归零）；修复完整任务链坐标系统一（odom）与拍照漏拍/时间戳 Bug 后，短任务链真实执行到 `completed`（progress 100%），物理相机 JPEG 落盘并在历史回放按游标精确匹配显示。
 - 地图修补保存写独立 PGM/YAML 快照并经像素字节校验不被 SLAM 覆盖；「保存栅格地图」通道真实调用官方 `/slam_toolbox/save_map` 服务落盘；手动重启 rosbridge 实测前端离线置灰与自动重连恢复。
+
+## 附 2：2026-12-29 全面缺陷修复与 RBAC 网关复测记录（不改变上方 114 项 ✅ 口径，补充最新证据）
+
+在不改变上方 114 项 `✅` 统计的前提下，对 2026-12-29 全量浏览器测试发现的 16 项缺陷（`docs/测试问题报告.md`）及同源问题完成全部修复与零 Mock 实测复测，并补充了更严格的安全与数据真实性证据：
+
+- **权限与网关安全边界（关联 A04–A05、C25、N01）**：浏览器不再直连 VM `9090` rosbridge；VM 官方 rosbridge 改绑 `127.0.0.1` 仅回环，浏览器统一经 3001 `/api/rosbridge` 鉴权 WS 网关（token 握手鉴权 + 每帧实时校验会话/角色权限点/急停锁 + 白名单话题过滤）通信。实测 viewer 经网关 61 帧写控制请求全部被拒（物理位移 `0 m`）而只读 `/odom` 订阅正常（22 帧），直连 `192.168.88.128:9090` 失败；admin 同网关阳性对照真实位移 `0.49 m`。后端地图写、`/api/follow/*`、`/api/planning/route` 补齐 `requirePerm`（viewer 全部 403）。
+- **Token 与急停状态一致性（关联 A03、C06–C08）**：取消勾选「记住登录状态」改用 `sessionStorage`（当前标签页刷新保持、请求正常带 Authorization、不弹 401 过期框）；急停锁定期刷新页面自动从 `/api/control/state` 恢复横幅与禁用态（接口异常时 fail-safe 保持本地锁，不误解锁）。
+- **数据真实性补强（同源新发现并修复）**：修复 `mapBuffer` 用 `Uint8Array` 把未知 `-1` 变成 `255` 导致「保存修补地图」把未知区写盘成全黑障碍的缺陷（改 `Int8Array` 统一存 `-1..100`）；SLAM 开始/停止建图接官方 `/slam_toolbox/pause_new_measurements` 并读参数回执确认；内存假「保存地图/加载/删除」替换为真实磁盘地图库（命名调官方 `save_map` 落盘、真实列表、预览加载不中断 SLAM、确认删除磁盘文件）；「保存标注」真实写盘回读、「初始定位」在正式 SLAM 无消费者时如实禁用；操作与任务日志同步过滤取反根因修复（500 条真实日志与 CSV 导出恢复）。
+- **最新实测数字**：`verify-zero-mock-vm.mjs 192.168.88.128 --with-reconnect` **20/20 通过**（新增 9090 仅回环检查，`pageErrors=0`、控制台错误 0）；`scripts/verify-bugfixes-vm.mjs` 接口/物理专项 **6/6 通过**；`scripts/verify-browser-bugfixes-vm.mjs` 按原失败检查点复现步骤在 `localhost:5173` 与 `192.168.88.128:3001` **双入口复测 16 项缺陷 32/32 全部 PASS**（报告 `test-results/bugfix-verification/browser-16-retest.json`）；离线备用 Mock 生产 E2E 扩充为 **36/36 通过**（7 个 spec）、开发态 E2E **1/1 通过**、Vitest **32 文件 141 例全部通过**、`npm run lint` 0/0、`npm run build` 0 error。
+- **证据与运维变更**：详见 `docs/测试问题报告.md` 第八章（含逐项修复落点与实测数字）。Windows 与 VM 时钟偏差方向经复核更正为「Windows 宿主机未同步快约 8.8s，VM NTP 正常」，跨机比对继续采用 ID 差集口径；临时 SSH 公钥与免密 sudo 已于全部验收完成后按用户决定收回并实测验证（密钥登录返回 255 拒绝、密码登录与 Web 3001 正常、10/10 进程运行，见 `docs/HANDOFF.md` 第 13.4 节与测试报告 §8.4）。

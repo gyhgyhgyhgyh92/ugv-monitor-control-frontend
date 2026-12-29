@@ -80,12 +80,12 @@ d:\课设\前端\
 | 本地离线开发（Mock 备用） | `.env.local` 切 `VITE_DATA_MODE=mock`、`VITE_ROSBRIDGE_URL=` 后 `npm run dev` | `http://localhost:5173` | `scripts/dev.mjs` 拉起本机 Mock(3001/9090) 与 Vite(5173)；仅离线演示/回归使用。external 模式下若用 Vite 调试需设 `VITE_DEV_PROXY_TARGET=http://192.168.88.128:3001` |
 | 本地离线生产（Mock 备用） | 同上切 `mock` 后 `npm run build && npm start`（或 `npm run mock`） | `http://localhost:3001` | `node mock-server/index.js` 托管 `dist/` 并提供本地模拟 REST/WS/HLS；正式零 Mock 联调不要用此方式 |
 
-演示账号：`admin/admin123`（`*:*:*`）、`operator/operator123`（监控/手动控制/任务/告警确认/历史导出）、`viewer/viewer123`（仅监控与历史查看）。登录默认记住状态，只持久化 `localStorage['Admin-Token']`（24h TTL），不存密码；两端服务端均 `scrypt` 加盐哈希。
+演示账号：`admin/admin123`（`*:*:*`）、`operator/operator123`（监控/手动控制/任务/告警确认/历史导出）、`viewer/viewer123`（仅监控与历史查看）。登录默认记住状态写 `localStorage['Admin-Token']`；取消勾选「记住登录状态」写 `sessionStorage['Admin-Token']`（均 24h TTL、不存密码；登出双清）；两端服务端均 `scrypt` 加盐哈希。
 
-环境变量（本机 `.env.local` 当前为 `VITE_DATA_MODE=external`、高德 Key 已配好，已被 `.gitignore` 忽略）：
+环境变量（本机 `.env.local` 当前为 `VITE_DATA_MODE=external`、高德 Key 已配好，已被 `.gitignore` 忽略；浏览器 ROS 连接与 `VITE_ROSBRIDGE_URL` 最新口径以第 13 节为准）：
 - `VITE_MAP_PROVIDER=amap`、`VITE_AMAP_KEY`、`VITE_AMAP_SECURITY_CODE`：填 Key 与安全密钥即切高德 JS API 2.0（两者都必填）；留空自动回退 Leaflet + `public/map-offline/campus-base.png` 本地离线底图。注意 `.env.development`/`.env.production` 已改为纯注释，切勿写入空 `VITE_*` 占位（会覆盖 `.env.local`）。
-- `VITE_DATA_MODE`：`external`（零 Mock 正式联调：前端不接本机 Mock，ROS 数据走 `VITE_ROSBRIDGE_URL`，REST/WS 走同源 VM 后端，感知只放前视真实 MJPEG、其余 3 路离线提示，告警页用真实工况测试，历史回放用真实抓拍）；`mock`（离线备用模式，接本机 `mock-server/`）。`src/` 业务代码对 `@/mock` 引用已为 **0**（单测 `noMockInBusinessCode.test.ts` 强制防回归）。
-- `VITE_ROSBRIDGE_URL`：本机已配 `ws://192.168.88.128:9090`，`robotStore` 的 `wsUrlOverride` 与 `sensor` store 都会读取。VM 上官方 rosbridge 启动命令：`ros2 launch rosbridge_server rosbridge_websocket_launch.xml port:=9090 address:=0.0.0.0`（Humble 正确文件名为 `.xml`，旧文档误写的 `rosbridge_websocket.launch` 不存在）。
+- `VITE_DATA_MODE`：`external`（零 Mock 正式联调：前端不接本机 Mock，ROS 数据经同源 **`/api/rosbridge` 鉴权网关**（开发态走 Vite 代理），REST/业务 WS 走同源后端，感知只放前视真实 MJPEG、其余 3 路离线提示，告警页用真实工况测试，历史回放用真实抓拍）；`mock`（离线备用模式，接本机 `mock-server/` 的 `/api/rosbridge` 网关）。`src/` 业务代码对 `@/mock` 引用已为 **0**（单测 `noMockInBusinessCode.test.ts` 强制防回归）。
+- `VITE_ROSBRIDGE_URL`：本机已配 `ws://192.168.88.128:9090`，**现仅供 `vite.config.ts` 的 `resolveDevProxyTarget` 推导开发 `/api` 代理目标主机**，浏览器不再用它直连 9090。VM 上官方 rosbridge 启动命令（`sim_bringup.sh` 已内置）：`ros2 launch rosbridge_server rosbridge_websocket_launch.xml port:=9090 address:=127.0.0.1`（Humble 文件名为 `.xml`，只绑 VM 回环）。
 - `VITE_API_BASE_URL`：留空走同源 `/api`（正式零 Mock 即 VM 的 3001；离线备用即本机托管地址）。`vite.config.ts` 代理目标支持 `VITE_DEV_PROXY_TARGET` 覆盖（默认 `http://localhost:3001`）。
 - 可选 `MOCK_PORT`（默认 3001）、`ROSBRIDGE_PORT`（默认 9090）、`FFMPEG_BIN`（ffmpeg 路径）仅作用于本地离线 `mock-server`。
 - 环境变量生效时机：修改 `.env.local` 后 `npm run dev` 必须重启才生效；托管的 `dist/` 读构建时值，切换模式必须先 `npm run build`。
@@ -106,17 +106,21 @@ d:\课设\前端\
 
 ```bash
 npm run lint                                                      # 0 error / 0 warning
-npx vitest run                                                    # 18 文件 / 86 例通过
+npx vitest run                                                    # 32 文件 / 141 例通过
 npm run build                                                     # vue-tsc 0 error + vite build（按 .env.local 打 external 正式包）
-NO_PROXY=127.0.0.1,localhost node scripts/run-e2e.mjs prod        # 离线备用 Mock E2E 28/28（自动注入离线隔离环境变量，报告写 e2e-results.json）
+NO_PROXY=127.0.0.1,localhost node scripts/run-e2e.mjs prod        # 离线备用 Mock E2E 36/36（7 个 spec，报告写 e2e-results.json）
 NO_PROXY=127.0.0.1,localhost node scripts/run-e2e.mjs dev         # 离线开发态 E2E 1/1（报告写 e2e-dev-results.json）
 NO_PROXY=127.0.0.1,localhost node scripts/run-e2e.mjs spec <file> # 单 spec 小批运行（离线 dist，报告写 e2e-spec-results.json）
 node scripts/mock-selftest.mjs                                    # 本地离线 Mock 12 组自测（仅离线备用模式用）
-# 零 Mock 正式联调验收（要求 VM 已 sim_bringup.sh start 且 Windows 本机 3001/9090 无监听）：
-node scripts/verify-zero-mock-vm.mjs 192.168.88.128 --with-reconnect # 19/19 检查（含断连重连），报告写 test-results/zero-mock-vm-report.json
+# 零 Mock 正式联调与缺陷修复验收（要求 VM 已 sim_bringup.sh start 且 Windows 本机 3001/9090 无监听）：
+node scripts/verify-zero-mock-vm.mjs 192.168.88.128 --with-reconnect # 20/20 检查（含 9090 回环与断连重连）
+node scripts/verify-bugfixes-vm.mjs 192.168.88.128                   # 接口/物理安全与持久化专项 6/6
+node scripts/verify-browser-bugfixes-vm.mjs 192.168.88.128           # 16 缺陷原步骤双入口 32/32（自动启停 5173 external Vite）
 ```
 
-生产 E2E 汇总（`test-results/e2e-results.json`，最新一轮）：`expected:28, unexpected:0, skipped:0, flaky:0`，覆盖 `alarms-fault.spec.ts`(6)、`auth-rbac.spec.ts`(4)、`control-task.spec.ts`(6)、`history-export-video.spec.ts`(4)、`monitor-perception.spec.ts`(6)、`responsive.spec.ts`(2)。该轮关键实测数字：`/odom` 推送平均间隔 92.9ms；轨迹筛选 1032→30 点；传感器 Excel 解析 1,009 行、CSV 66,686 字节含 BOM；异常帧期间温度不跳变到 78.5℃；`cmd_fail` 场景恰好 4 次请求；真实 RTMP 转 HLS 浏览器 `currentTime>0`；1920/768/375 三档无横向溢出且移动端摇杆宽 ≥200px。开发态 E2E 1/1 通过（`test-results/e2e-dev-results.json`）。
+> 下方「生产 E2E 汇总」与第 6 节末尾各段旧统计（`28/28`、`12/12` 等）为 2026-12-28 历史轮次记录；2026-12-29 缺陷修复后的最新数字以第 13.3 节为准（离线 E2E **36/36**、Vitest **32 文件 141 例**、零 Mock **20/20**、缺陷双入口复测 **32/32**）。
+
+历史轮次生产 E2E 汇总（当时 `test-results/e2e-results.json`）：`expected:28, unexpected:0, skipped:0, flaky:0`，覆盖 `alarms-fault.spec.ts`(6)、`auth-rbac.spec.ts`(4)、`control-task.spec.ts`(6)、`history-export-video.spec.ts`(4)、`monitor-perception.spec.ts`(6)、`responsive.spec.ts`(2)。该轮关键实测数字：`/odom` 推送平均间隔 92.9ms；轨迹筛选 1032→30 点；传感器 Excel 解析 1,009 行、CSV 66,686 字节含 BOM；异常帧期间温度不跳变到 78.5℃；`cmd_fail` 场景恰好 4 次请求；真实 RTMP 转 HLS 浏览器 `currentTime>0`；1920/768/375 三档无横向溢出且移动端摇杆宽 ≥200px。开发态 E2E 1/1 通过（`test-results/e2e-dev-results.json`）。
 
 高德在线底图 `R22` 实测（2026-12-28，`test-results/r22-amap-report.json`，`pass:true`）：
 - 生产态（3001 托管正式 `npm run build` 产出的 `dist/`）与开发态（5173 Vite 代理到 3001）在真实 Chrome（`channel:'chrome'`）下全部通过：`data-map-provider="amap"`、角标「高德地图」（`title` 为「高德 JS API 底图」）、`.amap-layer` 存在、`window.AMap` 已加载。
@@ -140,12 +144,13 @@ node scripts/verify-zero-mock-vm.mjs 192.168.88.128 --with-reconnect # 19/19 检
   - 任务链：进度 `0 → 19.6%`（末轮 `0 → 9.9%`），暂停两次采样差 `0`，终止显示 `已终止`。
   - 真实工况告警：5/5 全部触发新告警——超速 `12.83 km/h`（阈值 12）、近障 `0.769m`（阈值 0.8）、低电 `19.4%`（阈值 20）、温度 `58.03℃`（阈值 50）、定位丢失 `localizationLost=true`；后端只发 `/test_condition` 控制指令，告警全部由 `alarmEngine` 按真实遥测写入 SQLite 并经 `/api/ws` 实时推送。
   - 历史：轨迹点 949+ 条，`minTs >= dbCreatedAt`，无预填；前视 MJPEG `640×360 complete=true`、两帧截图不同、其余 3 路提示「物理相机未接入」；跟随弹窗 `img.stream-img` 正常出图；`pageErrors=0`、`consoleErrors` 采样 0。
-  - **如实注明的偏差**：前视相机 SDF `update_rate` 为 10（用于避免调度跳拍），但无 3D 硬件加速（`llvmpipe` 软渲染 640×360）下实测 ROS 相机帧率平均约 **3.0 Hz**（最大间隔约 0.5–0.8s），未达目标 10Hz，已在计划允许的「低于 10Hz 调整并如实记录」范围内向用户说明。另外 VM 系统时钟比 Windows 慢约 **9.7s**（`timedatectl` 显示 NTP active），跨机毫秒时间戳比较不可靠，验收脚本已改为「点击前后 `alarmId` 差集」判定新增告警。
+  - **如实注明的偏差**：前视相机 SDF `update_rate` 为 10（用于避免调度跳拍），但无 3D 硬件加速（`llvmpipe` 软渲染 640×360）下实测 ROS 相机帧率平均约 **3.0 Hz**（最大间隔约 0.5–0.8s），未达目标 10Hz，已在计划允许的「低于 10Hz 调整并如实记录」范围内向用户说明。另外 VM 系统时钟比 Windows 慢约 **9.7s**（`timedatectl` 显示 NTP active）——**注：此方向记录有误，2026-12-29 复核更正为 Windows 未同步比 UTC 快约 8.8s，详见 §13.4**；跨机毫秒时间戳比较不可靠，验收脚本已改为「点击前后 `alarmId` 差集」判定新增告警。
 
-**运维凭据与 VM 状态（按用户最新决定）**：
-- 当前 VM 与全部仿真/后端进程按用户决定**保持全部运行**，可直接访问 `http://192.168.88.128:3001`。
-- 临时免密 sudo 文件 `/etc/sudoers.d/99-ugv-setup` 按用户决定**暂时保留**；日后不需要时在 VM 终端执行 `sudo rm /etc/sudoers.d/99-ugv-setup` 即可收回免密 sudo（不影响 SSH 登录）。
-- 临时 SSH 密钥按用户决定**保留**：本机私钥 `test-results/ssh/id_ed25519`（`test-results/` 已被 `.gitignore` 忽略），VM `~/.ssh/authorized_keys` 中对应公钥尾注释为 `ugv-n01-temp-key`（known_hosts 在 `test-results/ssh/known_hosts`）。SSH 连接示例：`ssh -i test-results/ssh/id_ed25519 -o UserKnownHostsFile=test-results/ssh/known_hosts ugv@192.168.88.128`。
+**运维凭据与 VM 状态（2026-12-29 收尾后最新状态，覆盖历史「暂时保留」记录）**：
+- 当前 VM 与全部仿真/后端 **10/10 进程保持全部运行**，可直接访问 `http://192.168.88.128:3001`（急停 `estopActive=false`、SLAM `mapping=true, paused:false`、电量已补至约 89.7%）。
+- 临时免密 sudo 文件 `/etc/sudoers.d/99-ugv-setup` **已收回删除**（`sudo -k` 后 `sudo -n true` 实测失败）。后续需要 root 时在 VM 终端或密码 SSH 会话中使用密码 `sudo`（`ugv` 密码 `ugv123456`，`sshd` 已核实 `passwordauthentication yes`）。
+- 临时 SSH 公钥 `ugv-n01-temp-key` **已从 VM `~/.ssh/authorized_keys` 移除**（原文件备份在 VM `~/.ssh/authorized_keys.bak_pre_revoke_20261229`），临时私钥 SSH 登录实测返回 **255 `Permission denied (publickey,password)`**；纯密码登录（`PubkeyAuthentication=no`）实测成功。本机私钥 `test-results/ssh/id_ed25519` 按用户决定**保留在磁盘作失效备份**（`.gitignore` 忽略，已不能再登录）。
+- 后续 SSH 运维示例（密码登录，不再带 `-i`）：`ssh ugv@192.168.88.128`（密码 `ugv123456`）；脚本化可用本机 OpenSSH `SSH_ASKPASS` + `SSH_ASKPASS_REQUIRE=force`（用后删除明文 askpass 文件）或支持密码认证的 SSH 客户端。完整实测证据见 `docs/测试问题报告.md` §8.4.2 与 `test-results/bugfix-verification/credential-revocation.json`。
 
 ## 8. 环境与踩坑记录（Windows 本机）
 
@@ -161,7 +166,7 @@ node scripts/verify-zero-mock-vm.mjs 192.168.88.128 --with-reconnect # 19/19 检
 - **SDF 标签细节**：`<atmosphere type="adiabatic">`（`type` 是属性且枚举为 `adiabatic/isothermal`，不是子标签也不是 `earth`）；所有 `<pose>` 必须 6 个数；`<sensor>` 没有 `<frame_id>` 子元素（写了也被忽略），传感器 `frame_id` 默认是作用域全名如 `ugv_car/lidar_link/lidar`，需 `tf_pose_bridge_node.py` 用 `StaticTransformBroadcaster` 发布 `base_link` 到这些作用域名的真实外参静态 TF，`slam_toolbox` 才不会丢扫描帧。
 - **差速物理与自遮挡**：挂点连杆（`lidar_link`、`camera_link` 等）不要加装饰性 `<visual>`，否则 GPU 激光按视觉网格测距会打到小车自己（曾测到自家相机盒 0.174m 假近障）；整车质心必须落在「驱动轮+后球轮」支撑三角形内，本模型在 `base_link` `<inertial>` 加 `<pose>-0.06 0 0 0 0 0</pose>`（电池后置 6cm）防静力学前栽；这版 DiffDrive 参数键名是 `<odom_publish_frequency>` 和 `<max_linear_acceleration>/<min_linear_acceleration>/<max_linear_velocity>`，不是 `<odom_publisher_frequency>`/`<max_wheel_acceleration>`。
 - **SLAM 生命周期**：Humble `slam_toolbox` 2.6.10 的 `async_slam_toolbox_node` 启动即自行激活（不对外提供 `/slam_toolbox/get_state` 服务），直接用 `slam_params_file` 指定 `base_frame: base_link` 启动即可，不要外加反复起 `ros2 lifecycle` CLI 的激活循环。`source /opt/ros/humble/setup.bash` 在 `set -u` 下会因 `AMENT_TRACE_SETUP_FILES` 未定义报错，脚本里统一 `set +u` 包住。
-- **rosbridge / MJPEG / 跨机时钟**：官方 rosbridge launch 参数 `call_services_in_new_thread:=true default_call_service_timeout:=5.0` 避免阻塞；MJPEG URL 不要把 `topic=/camera/image_raw` 编码成 `%2F`；VM 与 Windows 时钟差约 9.7s，验收判定用告警 ID 差集。后端 SQLite 时间戳统一墙钟（与 sim_time 无关）。
+- **rosbridge / MJPEG / 跨机时钟**：官方 rosbridge launch 参数 `call_services_in_new_thread:=true default_call_service_timeout:=5.0` 避免阻塞；MJPEG URL 不要把 `topic=/camera/image_raw` 编码成 `%2F`；跨机时钟经复核为 Windows 宿主机未同步比 UTC 快约 8.8s（早期误记「VM 慢 9.7s」，见 §13.4），验收判定用告警 ID 差集。后端 SQLite 时间戳统一墙钟（与 sim_time 无关）。
 - **E2E JSON 报告分离（2026-12-28 新增）**：原 `dev` 模式会把 28 例的 `test-results/e2e-results.json` 覆盖成 1 例。现 `playwright.config.ts` 支持 `E2E_REPORT_FILE` 环境变量，`run-e2e.mjs` 按模式分别写入 `e2e-results.json`(prod)、`e2e-dev-results.json`(dev)、`e2e-spec-results.json`(spec)。
 - Git Bash 的 heredoc 会把 `\n` 等反斜杠序列转成 `/n`，写含正则/换行的脚本时优先用原生文件编辑工具或 `String.fromCharCode(10)`，避免用 Python/Node 拼带 `\n`、`\s` 的代码字符串。
 - Playwright 使用 `channel:'chrome'` 复用系统 Chrome，不下载 Chromium；E2E 命令前加 `NO_PROXY=127.0.0.1,localhost` 避免代理拦截 localhost。
@@ -177,7 +182,7 @@ node scripts/verify-zero-mock-vm.mjs 192.168.88.128 --with-reconnect # 19/19 检
 
 ## 10. 接手后的可执行动作
 
-1. 零 Mock 正式演示（默认）：确认 VM 运行中（`ssh ... ugv@192.168.88.128 "~/ugv_sim_pkg/sim_bringup.sh status"`，未运行则 `start`），浏览器直接打开 `http://192.168.88.128:3001`（`admin/admin123`）。本机 `.env.local` 已是 `external`，`.env.local` 若被改动后需重新 `npm run build` 并将 `dist/` 同步到 VM `~/ugv_server/public/` 才会作用于 VM 托管页。
+1. 零 Mock 正式演示（默认）：确认 VM 运行中（密码 SSH 登录后执行 `~/ugv_sim_pkg/sim_bringup.sh status`，未运行则 `start`；临时公钥与免密 sudo 已收回，见 §7 与 §13.4），浏览器直接打开 `http://192.168.88.128:3001`（`admin/admin123`）。本机 `.env.local` 已是 `external`，`.env.local` 若被改动后需重新 `npm run build` 并将 `dist/` 同步到 VM `~/ugv_server/public/` 才会作用于 VM 托管页。
 2. 高德在线地图（`R22`）与 Linux VM 联调（`N01`）：均已实测通过 ✅，无需再补。若要演示无网络离线底图，可在切回离线 Mock 模式时把 `VITE_MAP_PROVIDER` 设为 `leaflet` 或留空 `VITE_AMAP_KEY`。
 3. 本地离线 Mock 备用演示：把 `.env.local` 改为 `VITE_DATA_MODE=mock`、`VITE_ROSBRIDGE_URL=` 后执行 `npm run build && npm start`（或 `npm run dev`），访问 `http://localhost:3001`；用完后改回 `external` 并重新 `npm run build` 即恢复零 Mock 包。若需在本机 Vite 开发态直连 VM（避免本机 Mock），设 `VITE_DATA_MODE=external`、`VITE_DEV_PROXY_TARGET=http://192.168.88.128:3001` 再 `npm run dev`。
 4. 课程材料已全部完成并位于 `deliverables/`（报告 docx/pdf、原型图集与 `prototype/` 全套、接口文档、操作手册、17 页 PPT、276.51s 带中文语音旁白演示视频 MP4）；逐项对照、证据口径与用户仅剩的手动填写项见 `deliverables/README.md`。
@@ -244,3 +249,49 @@ node scripts/verify-zero-mock-vm.mjs 192.168.88.128 --with-reconnect # 19/19 检
 - 已创建并推送 GitHub 公开仓库 `https://github.com/gyhgyhgyhgyh92/ugv-monitor-control-frontend`，`main` 与本地 HEAD `42e825a` 一致（含 `docs/测试问题报告.md` 与忽略整理提交），远程 338 个文件与本地逐条一致，敏感/忽略文件泄漏 0。
 - `.gitignore` 新增：`mock-server/media/hls/`（91MB 可再生 HLS 分片，252 个已跟踪文件经 `git rm --cached` 移出索引、本地保留，`scripts/generate-hls.mjs` 按需再生）、`.env.*.local`、`.DS_Store`、`Thumbs.db`。
 - **GitHub 推送通道踩坑**：系统 hosts 把 `github.com`/`api.github.com` 指向 `127.0.0.1`，由 `Steam++.Accelerator` 在 443 端口代理，连接不稳定（超时/502）。工作区临时脚本 `test-results/browser-test/direct-proxy.mjs` 用公共 DNS（223.5.5.5 / 119.29.29.29）解析真实 IP 并提供 HTTP CONNECT 隧道，执行 `git -c http.proxy=http://127.0.0.1:18443 push` 即可稳定推送；未修改系统 hosts，代理用后已停止。
+
+## 13. 全面缺陷修复与安全收口闭环（2026-12-29 晚，当前最新状态——接手优先读本节）
+
+> 第 12.2 节中的 16 项缺陷台账为修复前快照；本节记录已全部修复并实测闭环的最新状态。本轮改动按用户要求**仅在本地做 git commit、不推送 GitHub**（本地 `origin/main` 跟踪引用仍停留在 `42e825a`，本轮修复前本地 HEAD 为 `770825b`，本轮本地提交记录以 `git log` 为准）。
+
+### 13.1 网络与权限架构的重要变化（覆盖前文冲突描述）
+
+1. **浏览器不再直连 `9090` rosbridge**：VM 官方 `rosbridge_websocket_launch.xml` 在 `vm-gazebo/sim_bringup.sh` 中已改为 **`address:=127.0.0.1`（仅 VM 本机回环，外网 TCP 9090 连接拒绝）**。浏览器 `rosApi`（`src/api/ros.ts`）与 `sensor` store 的 altara 适配器统一连接**同源 `/api/rosbridge`**（开发态 5173 由 Vite `/api` 代理 `ws:true` 转发到 VM 3001；生产同源即 VM 3001）。
+2. **`/api/rosbridge` 鉴权网关（后端 3001）**：实现于 `server/rosGateway.js` 与纯函数 ACL `server/rosAcl.js`。握手 URL 需带 `?token=<Admin-Token>`（无 token 返回 HTTP 401 拒绝升级）；每个浏览器连接对应一条独立的上游 `ws://127.0.0.1:9090` 连接，**每条入站写帧实时重查会话与角色权限**（退出登录、角色变更、Token 过期立即生效；失效会话回错误帧并关闭码 `4401`）。
+   - 允许：已登录 `subscribe`/`unsubscribe`（只读遥测）、`call_service` 仅限 `/rosapi/` 前缀（兼容 roslib 不带前导 `/` 的 `'rosapi/topics'`）；`control:manual` 话题（`/cmd_vel*`、`/twist_mux/input/teleop`、`/map_convert_cmd`、`/safety_status`、`/emergency_stop`）、`task:manage` 话题（`/inspection_cmd`、`/waypoint_user_path`）。
+   - **急停锁服务端强制**：急停锁定期非零 `/cmd_vel` 拒绝（零速放行）、`/safety_status=false` 或 `/emergency_stop=false` 直发解锁拒绝（必须走 REST `/api/control/estop/release` 把 DB `estopActive` 置 0 后才允许）、巡检 `start`/`resume` 拒绝。
+   - 拒绝时不踢断遥测订阅，回标准 `{op:'status', level:'error', msg:'403 ...', id}`（`call_service` 另回 `service_response result:false`），按每连接 5s 节流写 `ros_acl_reject` 审计日志。
+   - `server/index.js` 只在**唯一一个** `httpServer.on('upgrade')` 监听器里分流 `/api/ws`、`/api/rosbridge` 与销毁其他连接；`stop()` 会 `await rosGateway.close()` 终止所有活动连接。
+   - **`rosGateway` 生命周期铁律（血泪踩坑）**：对 `CONNECTING` 状态的 `ws` 客户端 socket 调 `close()`/`terminate()` 会异步 emit `'error'`（`WebSocket was closed before the connection was established`），**绝不能 `removeAllListeners('error')` 后再关闭**，否则未捕获 `'error'` 直接打挂 Node 进程！清理函数已保留常驻 `error` 监听并加 `done` 幂等守卫（单测含 800ms 慢上游 + 50 客户端秒断压力回归）。离线 Mock `mock-server` 的 `/api/rosbridge` 同样启用 `rosHub.authorize` 执行同一 ACL（独立 9090 端口仅供本机离线测试只读探针）。
+3. **`VITE_ROSBRIDGE_URL` 新角色**：浏览器 `robot.ts`/`sensor.ts` 不再读它做直连；它仅保留给 `vite.config.ts` 的 `resolveDevProxyTarget` 在 `external` 模式下推导 `/api` 代理目标主机（`.env.local` 保持 `ws://192.168.88.128:9090` 不变，`envFiles.test.ts` 相关断言不动）。若只想改开发代理目标，用 `VITE_DEV_PROXY_TARGET=http://192.168.88.128:3001` 显式覆盖即可。
+4. **REST 权限收紧**：`/api/map/save_edited` 等 5 个别名、`/api/follow/*`（start/roi/lock 急停期 423）、`/api/planning/route` 均改挂 `requirePerm('control:manual')`；`/api/maps/save`、`DELETE /api/maps/:name`、`POST /api/slam/mapping`、`POST /api/map/annotations` 同样 `control:manual`。跟随 ROI/锁定改为前端只调 REST、由后端 `rosClient.publish` 发 `/follow/roi`、`/follow/lock`，消除双通道。`server/index.js` 抽出了 `sessionByToken` 供 HTTP 与 WS 共用。
+
+### 13.2 SLAM 建图与地图库、其他同源修复（接手 API 与状态口径）
+
+- **建图暂停/继续**：后端 `server/slamControl.js` 用 `rosClient.callService` 读 `/slam_toolbox/get_parameters` 的 `paused_new_measurements`（官方 `pause_new_measurements` 是空请求翻转开关且 `resp.status` 恒为 `true`，**绝不能盲调或把 `resp.status` 当状态**），仅当前态与目标不同时调一次翻转并复读参数确认。新接口 `GET|POST /api/slam/mapping`（POST `action: start|resume|stop|pause`，前端配置 `retryable:false` 防非幂等重试把状态再翻回去）。按钮文案「继续建图 / 暂停建图」，暂停期间前端 `updateMapFromRos` 冻结画布；进入工作台 `refreshMappingState` 同步初始按钮态。**官方暂停时 `/map` 仍每 2s 重发同一快照（内容不变）**，已如实写入界面提示与文档。
+- **磁盘地图库（不切换 SLAM）**：`server/mapLibrary.js` 提供名称校验（仅 ASCII 字母/数字开头 + `_`/`-`，最长 64 位——因官方 `map_saver` 路径正则 `^[A-Za-z0-9_./-]+$` 不接受中文，不含点号天然防 `..`）与 `readPgmToOccupancyGrid`（205 未知灰→`-1`，其余精确还原 `-1..100`，行序翻转）及成对列表。接口：`GET /api/maps`、`POST /api/maps/save`（调官方 `/slam_toolbox/save_map`，超时 25s——官方内部 `system(ros2 run map_saver_cli)` 会慢且 sleep 1s，必须验 `result===0` 和落盘非空，同名未 `overwrite:true` 返 409）、`GET /api/maps/:name`（预览快照数据）、`DELETE /api/maps/:name`（真实删 `.pgm/.yaml`）。Mock 同名路由落盘到测试临时 `dataDir`（保持 `apiDocCoverage` 两端路由一致且同步写入 `docs/API.md`）。前端 `map.ts` 的 `loadMap` 为历史快照预览（`viewingSnapshot` 置 true 防实时回灌，左下角横幅 + `returnToLiveMap` 返回实时），删除有二次确认。
+- **修补地图未知区写盘损坏根因修复**：`MapBuffer.data` 类型与实现统一改为 `Int8Array`（存 `-1`/`0..100`），`normalizeGridCell` 把 base64 解码出的字节 `255` 也归一化为 `-1`；修复前 `Uint8Array` 把 `-1` 存成 `255` 导致保存 PGM 时未知灰区全部写成 `0` 黑障碍（已在 VM 旧文件像素分布实证）。`MapCanvas.isFreeSpace` 同步把 `<0` 未知区视为非可通行（保持原限制语义）。
+- **登录与连接生命周期**：`auth.ts` `setToken(token, remember)` 勾选写 `localStorage`、未勾选写 `sessionStorage`，`getToken()` 本地优先会话兜底、`removeToken()` 双清；`user.ts` 在 `login` 成功后与 `logout`（先调后端 logout 再断连）中执行 `cleanupConnections()`（断开 `rosApi` + 动态导入 `sensorStore.stop()` + 清 `wsUrlOverride`，用 `getActivePinia()` 显式传 store 防跨 await 上下文丢失）——修复原先退出换账号复用旧 socket 的隐患。
+- **急停刷新同步（fail-safe）**：`api/control.ts` 新增 `getControlState()`；`controlStore.syncEstopState()` 在 `bindRealtimeSync` 首调 + 监听 `onRealtimeMessage('hello')`（每次 `/api/ws` 连接/重连）+ `rosApi.onConnection` 时同步 `estopActive`，**接口异常时保留当前本地锁不修改**。网关 ACL 配合保证解锁必须先经后端 REST release。
+- **其余前端修复速查**：`request.ts` 拦截器弹过提示打 `__notified=true`（8 处视图 catch 按 `!e?.__notified` 去重，重试耗尽 alert 与 `silentError` 契约不变）；`log.ts` 用 `[...mapped, ...非srv_本地条目]` 幂等替换；`alarm.ts` 降级 `ElNotification` 改 `bottom-right`；`BottomBar.vue` 显示 `sanitizeWsUrl(getWsUrl())`；连接弹窗（`Header.vue`）预填真实 `getWsUrl()` IP/端口并调 `connectWsUrl('ws://IP:port/api/rosbridge')`；`MainLayout` 移动端 `van-nav-bar` 右侧菜单弹窗遍历 `menuItems`（含退出登录）、`van-tabbar` `:fixed="false"` 且加「历史」Tab、`.mobile-action-bar` 改 `position:relative`、`.mobile-content` `isolation:isolate`、移动端 CSS 取消表格固定列 `position:static`；`AlarmLogView` 抽屉显式 `closeRulesDrawer`/`@click.stop`/`:before-close` + 打开前预取规则。
+- **SLAM 其他假入口**：正式 `external` 下「初始定位」禁用并提示原因（Mock 可用且网关允许）；图层标注（禁行区/轨迹/POI）改「保存标注」走 `GET|POST /api/map/annotations` 落盘 `map_annotations.json` 并在进入工作台回读，不再发无人订阅的 `/map_editor/update`；右侧设置面板 IP/端口改本地 ref +「应用并重连」、自动重连接 `robotStore.autoReconnect`；左侧「地图设置」文案统一为「地图控制」。
+
+### 13.3 验证命令与最新实测数字
+
+```bash
+npm run lint                                                       # 0 error / 0 warning
+npx vitest run                                                     # 32 文件 / 141 例全部通过
+npm run build                                                      # external 正式构建（0 error）
+NO_PROXY=127.0.0.1,localhost node scripts/run-e2e.mjs prod         # 离线 Mock E2E 36/36（7 个 spec）
+NO_PROXY=127.0.0.1,localhost node scripts/run-e2e.mjs dev          # dev E2E 1/1（含 /history-photos 代理断言）
+node scripts/verify-zero-mock-vm.mjs 192.168.88.128 --with-reconnect  # VM 零 Mock 20/20（内部辅助函数已改带 admin token 走 3001 网关）
+node scripts/verify-bugfixes-vm.mjs 192.168.88.128                 # 接口/物理专项 6/6（viewer 旁路拦截+admin 阳性对照+地图库+SLAM 独立参数）
+node scripts/verify-browser-bugfixes-vm.mjs 192.168.88.128         # 自动拉起 5173 external Vite（跑前需本机 5173 空闲），对 5173 与 VM 3001 各测 16 缺陷，共 32/32 PASS
+```
+- 验收脚本适配：`scripts/verify-zero-mock-vm.mjs`、`verify-templates-vm.mjs`、`scripts/demo-video/helpers.mjs` 的 ROS 连接已全部改走 `ws://<VM>:3001/api/rosbridge?token=...`（不再直连 9090）。`verify-zero-mock-vm` 前视 MJPEG 检查改为统计 4s 内 MJPEG 流到达的 JPEG SOI 帧数（实测 38 帧）+ 浏览器 640×360 解码，消除「静止车体对纯色墙面时两张截图字节相同」的假阴性。脚本内 Node `fetch` 直调已加 `Connection: close`（防止 `execFileSync` 同步 SSH 阻塞超 Express 5s keepAlive 后复用半关闭 socket 报 `fetch failed`）。
+
+### 13.4 时钟口径更正与运维凭据状态
+
+- **时钟方向更正与对时现状**：此前记录「VM 比 Windows 慢 9.7s」方向反了。经 `w32tm /stripchart`（Windows 源 `Local CMOS Clock`、`Leap=3 未同步`，与 `time.windows.com` 偏差约 -8.8s）和公网 HTTP `Date` 对比核实：**VM 的 `systemd-timesyncd` 正常同步公网 NTP（`ntp.ubuntu.com`），偏差来自 Windows 宿主机时钟比 UTC 快约 8.8s**。验收继续用 ID 差集规避跨机时钟差。**Windows 时钟尚未校准**：代理执行 `Set-Service`/`w32tm` 被系统返回 `0x80070005 拒绝访问`，未代为修改系统时钟；需用户在**管理员 PowerShell** 执行 3 行命令（完整命令与复核方法见 `README.md` 与 `docs/测试问题报告.md` §8.4.1）。
+- **临时凭据已全部收回并实测（证据 `test-results/bugfix-verification/credential-revocation.json`）**：在全部 VM 部署/验收/截图取证与电池补电完成后，经密码 SSH 通道删除 `/etc/sudoers.d/99-ugv-setup` 并剔除 `authorized_keys` 中的 `ugv-n01-temp-key`（VM 原文件备份于 `~/.ssh/authorized_keys.bak_pre_revoke_20261229`）。收回后实测：① `sudo -k` 后 `sudo -n true` 失败（免密 sudo 失效）；② 带 `id_ed25519` 私钥 SSH 登录返回 **255 `Permission denied (publickey,password)`**；③ 纯密码登录（`PubkeyAuthentication=no`）成功且 `sshd -T` 为 `passwordauthentication yes`；④ VM **10/10 进程运行**，外部 `http://192.168.88.128:3001/` 与 admin 登录均 200，`estopActive=false`、SLAM `mapping=true`、外部 9090 TCP 不可达。本机私钥 `test-results/ssh/id_ed25519` 按用户决定**保留在磁盘作失效备份**（未删除，`.gitignore` 忽略）；验证用的临时明文 `askpass` 脚本已删除。
+- **本机私钥保留与 VM 长时间静置提醒**：本机 `test-results/ssh/id_ed25519` 已失效仅作备份，**后续所有 `scripts/verify-*-vm.mjs` 中的 SSH 辅助调用若带 `-i test-results/ssh/id_ed25519` 将不再可用**——如需重跑远程脚本，请先改用密码 SSH（`sshpass`/askpass 或 Python SSH 客户端），或在用户本人知情下重新配置公钥。另外 VM 电池模型静置时也会缓慢放电（约每分钟 1%），若长时间闲置后演示出现低电告警，用 `/vehicle/charge_cmd`（`Bool true` 数秒后 `false`）真实补电即可（本次收尾已补至约 89.7%）。

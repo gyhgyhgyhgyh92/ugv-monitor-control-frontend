@@ -1,6 +1,6 @@
 # 无人车实时监控与任务控制前端系统（MVP）
 
-基于开源项目 `xingyiaaaa/SparkCarWeb`（Apache-2.0）为主体，按《前端开发技术课程设计——无人车实时监控与任务控制前端系统设计与实现》要求，从 8 个合规开源项目迁移对应模块补齐。支持双模式：**Linux VM 零 Mock 正式联调**（Gazebo Fortress 物理小车 + 真实 ROS2 + VM 真实后端 `server/`，N01 已实测 **19/19 通过**，3 个出厂任务模板已逐个全程实测 **3/3 completed**）与**本机离线 Mock 备用模式**（`mock-server/` 代码完整保留，无需 ROS2 即可一键演示与跑通离线回归）。114 项需求核对全部 `✅`（其中 N01 为零 Mock 全链路实测，R22 为高德在线底图专项实测，其余 113 项沿用各自原离线 Mock/专项证据口径）。
+基于开源项目 `xingyiaaaa/SparkCarWeb`（Apache-2.0）为主体，按《前端开发技术课程设计——无人车实时监控与任务控制前端系统设计与实现》要求，从 8 个合规开源项目迁移对应模块补齐。支持双模式：**Linux VM 零 Mock 正式联调**（Gazebo Fortress 物理小车 + 真实 ROS2 + VM 真实后端 `server/` + **3001 `/api/rosbridge` 鉴权网关收口 ROS 访问**，N01 已实测 **20/20 通过**（含 9090 仅回环安全边界），3 个出厂任务模板已逐个全程实测 **3/3 completed**，16 项全面浏览器测试缺陷已全部修复并在 `5173`/`3001` 双入口复测 **16/16 通过**）与**本机离线 Mock 备用模式**（`mock-server/` 代码完整保留，无需 ROS2 即可一键演示与跑通离线回归）。114 项需求核对全部 `✅`（其中 N01 为零 Mock 全链路实测，R22 为高德在线底图专项实测，其余 113 项沿用各自原离线 Mock/专项证据口径）。
 
 - 主体与供体迁移映射、许可证声明：[`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)、`docs/REQUIREMENTS_CHECKLIST.md` 第一节
 - 114 项需求逐项核对与实测证据：[`docs/REQUIREMENTS_CHECKLIST.md`](./docs/REQUIREMENTS_CHECKLIST.md)
@@ -63,7 +63,7 @@ npm run mock
 | `operator` | `operator123` | 操作员 | 监控、手动控制、任务编排、告警确认、历史查看与导出 |
 | `viewer` | `viewer123` | 查看员 | 仅监控与历史查看；控制/任务/告警按钮隐藏且后端返回 403 |
 
-登录页默认勾选“记住登录”，仅持久化 Token 恢复会话，**不存储密码明文**；服务端使用 `scrypt` 加盐哈希校验。
+登录页默认勾选“记住登录”，仅持久化 Token 恢复会话，**不存储密码明文**；服务端使用 `scrypt` 加盐哈希校验。勾选时 Token 写 `localStorage`（跨会话保持），取消勾选写 `sessionStorage`（当前标签页刷新保持、关闭标签失效），退出登录与切换账号时同步清理两处存储并断开旧 ROS 连接。
 
 ## 3. 配置：高德地图与 Linux VM 联调
 
@@ -100,11 +100,17 @@ VITE_API_BASE_URL=
   ./sim_bringup.sh stop      # 停止（含按项目路径兜底清理，避免残留孤儿进程）
   ./sim_bringup.sh restart   # 重启
   ```
-- **正式零 Mock 访问入口**：在浏览器直接打开 VM 托管的前端 **http://192.168.88.128:3001**（`admin/admin123`）。前端静态包、全部 REST、`/api/ws`、rosbridge、MJPEG 视频全部来自 VM；Windows 本机**不需要也不应该启动** `mock-server` 或 `npm start`。
-- **零 Mock 行为约定**：历史轨迹/传感器、告警与操作日志全部由 VM 后端实时采集落库（数据库首次初始化只有 3 个账号、6 条默认阈值规则、3 个出厂模板，历史/告警/日志严格 0 预填）；前视摄像头接真实 Gazebo 物理相机 MJPEG（`http://192.168.88.128:8080/stream?topic=/camera/image_raw`），后/左/右三路如实提示「物理相机未接入」；告警页的「场景注入」按钮替换为「真实工况测试」按钮（调 `POST /api/control/test-condition` 只下发控制指令，由规则引擎按真实遥测触发告警）；历史回放页展示任务过程真实相机抓拍照片或如实提示无抓拍。
+- **正式零 Mock 访问入口**：在浏览器直接打开 VM 托管的前端 **http://192.168.88.128:3001**（`admin/admin123`）。前端静态包、全部 REST、`/api/ws`、`/api/rosbridge` 鉴权 WS 网关与 MJPEG 视频全部来自 VM；Windows 本机**不需要也不应该启动** `mock-server` 或 `npm start`。
+- **ROS 访问安全收口（RBAC 网关）**：VM 官方 rosbridge 启动参数为 `ros2 launch rosbridge_server rosbridge_websocket_launch.xml port:=9090 address:=127.0.0.1 ...`（Humble 启动文件为 `.xml` 后缀），**9090 只监听 VM 回环 `127.0.0.1`**，外部电脑无法直连 `ws://192.168.88.128:9090`。浏览器 roslib 与传感器适配器统一连同源 `/api/rosbridge?token=<登录Token>` 网关：网关按角色权限与急停锁逐帧过滤 `publish/advertise/call_service`（viewer 直发控制话题会被拒并记审计日志，急停锁定期间非零速度与绕过 REST 的 `safety_status=false` 解锁均被拦截），只读订阅放行。`VITE_ROSBRIDGE_URL` 在 `.env.local` 中仅用于开发态 Vite 推导 `/api` 代理目标主机。
+- **零 Mock 行为约定**：历史轨迹/传感器、告警与操作日志全部由 VM 后端实时采集落库（数据库首次初始化只有 3 个账号、6 条默认阈值规则、3 个出厂模板，历史/告警/日志严格 0 预填）；前视摄像头接真实 Gazebo 物理相机 MJPEG（`http://192.168.88.128:8080/stream?topic=/camera/image_raw`），后/左/右三路如实提示「物理相机未接入」；告警页的「场景注入」按钮替换为「真实工况测试」按钮（调 `POST /api/control/test-condition` 只下发控制指令，由规则引擎按真实遥测触发告警）；历史回放页展示任务过程真实相机抓拍照片或如实提示无抓拍（`/history-photos` 已在 Vite 代理中同步转发）。
 - **相机帧率如实说明**：目标分辨率 640×360 已保持，但 VM 未启用硬件 3D 加速（VMware 3D 曾导致桌面死机），CPU `llvmpipe` 软渲染下前视相机实测平均约 **3.0 Hz**（SDF `update_rate` 为 10，激光实测约 9.9 Hz），未虚标帧率。
-- **本机开发态连接 VM（可选）**：`external` 模式下运行 `npm run dev` 会**自动跳过本机 Mock 与本地 HLS 预生成**，只启动 Vite，并把 `/api` 默认代理到 `VITE_ROSBRIDGE_URL` 所在 VM 的 `3001`（也可设 `VITE_DEV_PROXY_TARGET` 显式覆盖）；`npm run preview` 同样带有代理。也可直接用 VM 托管地址 `http://192.168.88.128:3001`。
-- **VM 内官方 rosbridge 启动文件名**：`ros2 launch rosbridge_server rosbridge_websocket_launch.xml`（Humble 实际文件名是 `.xml` 结尾，不是旧文档误写的 `rosbridge_websocket.launch`）。
+- **本机开发态连接 VM（可选）**：`external` 模式下运行 `npm run dev` 会**自动跳过本机 Mock 与本地 HLS 预生成**，只启动 Vite，并把 `/api`（含 WS）与 `/history-photos` 默认代理到 `VITE_ROSBRIDGE_URL` 所在 VM 的 `3001`（也可设 `VITE_DEV_PROXY_TARGET=http://192.168.88.128:3001` 显式覆盖）；`npm run preview` 同样带有代理。也可直接用 VM 托管地址 `http://192.168.88.128:3001`。
+- **Windows 时钟对时说明**：实测 VM NTP 时钟与公网一致，偏差源是 Windows 宿主机未同步（Local CMOS 时钟比 UTC 快约 8.8s）。校准 Windows 需管理员权限：在**管理员 PowerShell** 执行以下 3 行后可用 `w32tm /stripchart /computer:time.windows.com /samples:3 /dataonly` 复核：
+  ```powershell
+  Set-Service W32Time -StartupType Automatic; Start-Service W32Time
+  w32tm /config /manualpeerlist:"ntp.aliyun.com,0x8 time.windows.com,0x8" /syncfromflags:manual /update
+  w32tm /resync /force
+  ```
 
 ### 方式 B（离线演示/回归备用，代码保留）：切回本机 Mock 模式
 
@@ -121,7 +127,7 @@ VITE_API_BASE_URL=
 1. **登录与权限**：输入账号密码登录；刷新页面通过 Token 恢复会话并动态注册对应路由；查看员尝试越权接口将被前端指令与后端 403 双重拦截；管理员可在“用户管理”中修改角色并持久化。
 2. **实时监控（`/monitor`）**：查看 GPS 经纬度/海拔、车速（km/h 与 m/s）、剩余电量、运行模式（手动/自动/仿真）、网络延迟与系统真实 CPU/内存；遥测约 100ms/帧（刷新节流 200ms，≤500ms）；切换「地理地图」与「SLAM 工作台（主体原生）」；地图显示车辆航向角、正常/告警/手动三色轨迹，支持日期时间范围筛选；页面提供一键快捷任务下发/暂停/继续/终止。
 3. **感知与视频（`/perception`）**：2D 点云画布可调节密度与障碍物标注、「点云 ECharts 散点可视化」支持点数上限滑块；**零 Mock（external）模式下**：前视窗口自动切为 `MJPEG` 协议播放 VM `web_video_server` 的真实物理相机流（`http://<VM_IP>:8080/stream?topic=/camera/image_raw`），支持 JPEG 画质（95/85/60）与暂停定格，后/左/右三窗口如实显示「xx物理相机未接入」；**本地 Mock 备用模式下**：前/后/左/右四路 HLS 多窗口同屏播放并支持 RTMP→HLS 转流（`POST /api/video/rtmp-relay`）。IMU 加速度/陀螺仪、毫米波、超声波折线与温湿度/气压仪表盘带阈值标线与异常高亮。
-4. **任务控制（`/control`）**：虚拟摇杆（移动端 ≥220px）、方向键与刹车，速度上限 5km/h 与转向角限幅；急停最高优先级立即下发并锁定全部控制输入，必须二次确认并等待后端 `/api/control/estop/release` 回执才解锁；「步骤快速编排」支持 `nav/charge/wait/robot/photo/park/avoid` 节点与任务模板下发。零 Mock 模式下速度指令经 rosbridge `/cmd_vel` 到 `cmd_mux` 再驱动物理小车，任务由 VM 后端单一发布到 `/task_chain/command`、物理闭环执行并通过 `/task_chain/status` 回报真实进度。
+4. **任务控制（`/control`）**：虚拟摇杆（移动端 ≥220px）、方向键与刹车，速度上限 5km/h 与转向角限幅；急停最高优先级立即下发并锁定全部控制输入，必须二次确认并等待后端 `/api/control/estop/release` 回执才解锁；「步骤快速编排」支持 `nav/charge/wait/robot/photo/park/avoid` 节点与任务模板下发。零 Mock 模式下速度指令经 3001 `/api/rosbridge` 鉴权网关（校验 `control:manual` 与急停锁）发布 `/cmd_vel` 到 `cmd_mux` 再驱动物理小车，任务由 VM 后端单一发布到 `/task_chain/command`、物理闭环执行并通过 `/task_chain/status` 回报真实进度。
 5. **告警与日志（`/alarms`）**：6 类告警（离线/低电量/超速/障碍物过近/定位丢失/传感器异常）触发页面红色警示框、可选提示音与桌面通知，告警记录含时间/类型/触发值；「告警规则配置」抽屉（仅 admin）可调整阈值并持久化。**零 Mock 模式下**场景注入按钮替换为「真实工况测试」卡片（6 个测试工况：`overspeed_drive`、`approach_obstacle`、`battery_drain`、`env_temp_high`、`sensor_offline`（真实 SIGSTOP 暂停 `mission_runner` 5s 并自动 SIGCONT 恢复）、`loc_lost_test`，外加 1 个复位按钮 `normal` 恢复正常物理工况），仅下发真实控制/物理参数调整或进程信号，由规则引擎按遥测触发告警（注意 `normal` 会同时停止正在运行的任务）；**本地 Mock 备用模式下**保留场景注入按钮。
 6. **历史回放与导出（`/history`）**：按时间范围查询轨迹后播放，同步推进传感器数值与曲线游标；支持 1x/2x/4x 倍速与拖动定位；传感器、轨迹、告警、任务日志均可导出 CSV（含 BOM）与 Excel，另可 JSZip 一键打包三类 CSV。**零 Mock 模式下**数据全部来自 VM 后端实时采集的 SQLite 记录（无预填），视频区展示与当前时间最接近的任务真实相机抓拍照片（无抓拍时显示如实提示，不播放预录视频）；本地 Mock 模式保留原 HLS 时间轴回放。
 7. **响应式**：1920×1080 PC 使用 Element Plus 桌面布局；768×1024 平板自适应；375×667 手机切换 Vant 导航与 Tabbar，保留监控、急停与简单任务控制，摇杆放大至 ≥220px。
@@ -132,15 +138,19 @@ VITE_API_BASE_URL=
 npm run lint            # ESLint，0 error
 npm run test:unit       # Vitest 单测
 npm run build           # vue-tsc 类型检查 + vite build
-NO_PROXY=127.0.0.1,localhost node scripts/run-e2e.mjs prod   # 生产 dist 全量 E2E（6 spec / 28 用例）
-NO_PROXY=127.0.0.1,localhost node scripts/run-e2e.mjs dev    # Vite 开发模式代理 E2E
+NO_PROXY=127.0.0.1,localhost node scripts/run-e2e.mjs prod   # 生产 dist 全量 E2E（7 spec / 36 用例）
+NO_PROXY=127.0.0.1,localhost node scripts/run-e2e.mjs dev    # Vite 开发模式代理 E2E（1 用例，含 /history-photos 代理断言）
 NO_PROXY=127.0.0.1,localhost node scripts/run-e2e.mjs spec responsive.spec.ts  # 单 spec 小批运行
 node scripts/mock-selftest.mjs                                # Mock 服务 12 组自测
+# 零 Mock VM 验收（要求 VM 已部署并启动，且本机 3001/9090 无监听）：
+node scripts/verify-zero-mock-vm.mjs 192.168.88.128 --with-reconnect  # 20 项零 Mock 验收（含 9090 回环与断连重连）
+node scripts/verify-bugfixes-vm.mjs 192.168.88.128                    # 接口/物理专项 7 项（viewer 旁路拦截+admin 阳性对照+地图库+SLAM 参数）
+node scripts/verify-browser-bugfixes-vm.mjs 192.168.88.128            # 16 缺陷原步骤在 5173 与 3001 双入口复测（跑前本机 5173 需空闲）
 ```
 
-本机实测：`lint` **0 error / 0 warning**、Vitest **23 文件 99 例全通过**、Python 标准库单测（跟随控制、GNSS 融合、充电判定）**14 例全通过**、`npm run build`（`vue-tsc` + `vite build`）通过、离线备用 Mock 模式生产 E2E **28/28 全通过**（`test-results/e2e-results.json`：`expected:28, unexpected:0`，含 `control-task.spec.ts` 6/6）、开发态 E2E **1/1 通过**（`e2e-dev-results.json`）、Mock 自测 **12 组全 PASS**、高德在线底图实测通过（`R22` 已标 ✅，`test-results/r22-amap-report.json`）。
+本机实测：`lint` **0 error / 0 warning**、Vitest **32 文件 141 例全通过**（含网关 ACL、慢上游秒断防崩溃、PGM 地图库往返、SLAM 暂停回读、双介质 Token、日志同步幂等与错误去重测试）、Python 标准库单测全通过、`npm run build`（`vue-tsc` + `vite build`）通过、离线备用 Mock 模式生产 E2E **36/36 全通过**（`test-results/e2e-results.json`：`expected:36, unexpected:0, flaky:0`）、开发态 E2E **1/1 通过**（`e2e-dev-results.json`）、高德在线底图实测通过（`R22` 已标 ✅，`test-results/r22-amap-report.json`）。
 
-零 Mock VM 在线联调（`N01`）实测：执行 `node scripts/verify-zero-mock-vm.mjs 192.168.88.128 --with-reconnect`，最新一轮 **19/19 项检查全部通过**（包含 6 类告警全部真实触发、点云无假兜底、跟随多模式物理运动、完整任务跑完与真实抓拍回放匹配、地图快照与官方 SLAM 保存服务落盘、真实 rosbridge 断连重连）（报告 `test-results/zero-mock-vm-report.json` `pass: true`）。报告逐项核验：本机 3001/9090 无 Mock 监听、后端 `zeroMockBackend: true`、真实 GPS/电量/速度、ROS 关键话题（`/odom`、`/scan`、`/map`、`/camera/image_raw`、`/battery_state`）、物理手动位移、急停 HTTP 423 与解锁回执、任务进度增长与暂停零偏差冻结及终止、无 Mock 按钮且 **6 类真实工况 6/6** 由规则引擎产生新告警、历史轨迹零预填且 `ts >= dbCreatedAt`、前视 `640×360` MJPEG 出图且两帧不同与其余 3 路离线提示、跟随弹窗真实图传、`pageErrors` 为 0。E2E 启动器 `scripts/run-e2e.mjs` 会自动以离线 Leaflet + Mock 环境运行测试，不受 `.env.local` 的 external/高德配置影响；跑完 `prod`/`spec` E2E 后本机 `dist/` 会被重建为离线版，需再执行 `npm run build` 恢复 external 正式构建。
+零 Mock VM 在线联调（`N01`）实测：执行 `node scripts/verify-zero-mock-vm.mjs 192.168.88.128 --with-reconnect`，最新一轮 **20/20 项检查全部通过**（原 19 项 + 新增 `vm-rosbridge-9090-loopback-only` 外部 9090 不可达检查，`pageErrors:[]`、`consoleErrors:[]`；前视 MJPEG 以 4 秒内实测收到 38 个 JPEG SOI 帧确定性验证实时推流）。修复专项验收 `node scripts/verify-bugfixes-vm.mjs` **6/6 通过**（6 项检查：直连 9090 关闭、viewer 网关 61 帧写全拒且零位移、viewer REST 全 403 且磁盘零写入、admin 阳性对照位移 0.492m、地图库落盘与防路径穿越、SLAM 暂停 `ros2 param` 独立核对；报告 `test-results/bugfix-verification/api-gateway-report.json`）；`node scripts/verify-browser-bugfixes-vm.mjs` 对原 16 个失败检查点在 `http://localhost:5173` 与 `http://192.168.88.128:3001` **双入口复测 32/32 全部 PASS**（报告 `test-results/bugfix-verification/browser-16-retest.json`，截图与 CSV 证据在 `test-results/bugfix-verification/`）。环境复原断言（10/10 进程、急停未锁、SLAM 建图中、出厂 3 模板/6 规则/3 角色一致、测试地图清理）记录在 `test-results/bugfix-verification/restoration-check.json`（`pass:true`）。E2E 启动器 `scripts/run-e2e.mjs` 会自动以离线 Leaflet + Mock 环境运行测试，不受 `.env.local` 的 external/高德配置影响；跑完 `prod`/`spec` E2E 后本机 `dist/` 会被重建为离线版，需再执行 `npm run build` 恢复 external 正式构建。
 
 出厂任务模板与规划入链实测：
 - 执行 `node scripts/verify-templates-vm.mjs 192.168.88.128` 逐个下发数据库真实 3 个出厂模板，**3/3 全部 `completed` 100%**，并核验独立 GPS 航迹物理里程 >2m、Gazebo 世界真值定位误差（1.3–2.1cm）、拍照 JPEG 有效与充电 SoC 真实上升，报告在 `test-results/template-verification-report.json`。
@@ -163,11 +173,11 @@ node scripts/mock-selftest.mjs                                # Mock 服务 12 �
 
 ```
 src/{api,assets,components,composables,config,directives,layouts,pinia,router,styles,types,utils,views}/ + main.ts
-server/             # VM 零 Mock 真实后端（Node 22 + node:sqlite + rosbridge 客户端 + 规则引擎 + 历史采集，部署于 VM ~/ugv_server）
-vm-gazebo/          # Gazebo Fortress 世界/小车 SDF、桥接配置生成、SLAM 参数、4 个闭环 Python 节点、一键启停/安装脚本
+server/             # VM 零 Mock 真实后端（Node 22 + node:sqlite + /api/rosbridge 鉴权网关 + 地图库/SLAM 服务封装 + 规则引擎 + 历史采集，部署于 VM ~/ugv_server）
+vm-gazebo/          # Gazebo Fortress 世界/小车 SDF、桥接配置生成、SLAM 参数、4 个闭环 Python 节点、一键启停脚本（rosbridge 绑 127.0.0.1）
 mock-server/        # 本地离线模拟车端与后端（代码保留备用，仅 mock 模式/离线回归用）
-scripts/            # dev / run-e2e / smoke-prod / mock-selftest / verify-zero-mock-vm.mjs（19 项验收）/ verify-templates-vm.mjs / capture-zero-mock-assets.mjs
-tests/{unit,e2e}/   # Vitest 单测（23 文件 99 例）+ Playwright 系统 Chrome E2E
+scripts/            # dev / run-e2e / verify-zero-mock-vm.mjs（20 项验收）/ verify-bugfixes-vm.mjs / verify-browser-bugfixes-vm.mjs（16 缺陷双入口复测）
+tests/{unit,e2e}/   # Vitest 单测（32 文件 141 例）+ Playwright 系统 Chrome E2E（生产 36 例 + 开发 1 例）
 docs/               # REQUIREMENTS_CHECKLIST.md（114 项核对）、API.md（接口文档）、USER_MANUAL.md（操作手册）
 licenses/           # 上游与本轮复用开源组件 LICENSE 原文
 dist/               # 可直接部署的生产构建产物（当前为 external 零 Mock 构建，已同步 VM public/）

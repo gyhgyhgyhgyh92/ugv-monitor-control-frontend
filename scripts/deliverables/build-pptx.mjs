@@ -122,7 +122,7 @@ function bulletBlock(slide, items, x, y, w, h, fontSize = 14, color = C.body, va
     ['01', '需求分析', '场景痛点 · 功能与非功能拆解 · 114 项需求体系', C.teal, 'P03–P04'],
     ['02', '技术架构', '五层架构 · 通信链路 · RBAC 权限 · 坐标系统一', C.blue, 'P05–P06'],
     ['03', '功能实现', '监控感知 · 手动急停 · 规划任务 · 跟随 · 历史多端', C.teal, 'P07–P11'],
-    ['04', '测试结果', '19 项零 Mock · 3 模板全完成 · 6 类真实告警', C.blue, 'P12–P13'],
+    ['04', '测试结果', '20 项零 Mock · 3 模板完成 · 16 缺陷复测全过', C.blue, 'P12–P13'],
     ['05', '创新点与展望', '零 Mock 真实性工程 · 定位避障根因治理 · 性能优化', C.amberDark, 'P14–P16'],
   ]
   items.forEach(([num, title, desc, col, pg], i) => {
@@ -227,13 +227,13 @@ function bulletBlock(slide, items, x, y, w, h, fontSize = 14, color = C.body, va
 
   card(s, 0.55, 5.08, 6.15, 1.74)
   s.addText('密码与接口安全', { x: 0.8, y: 5.2, w: 5.6, h: 0.32, fontFace: FONT, fontSize: 14, bold: true, color: C.teal, margin: 0 })
-  bulletBlock(s, ['scrypt 加盐哈希 + 常量时间安全校验', 'Token 24h 有效；角色变更实时生效', '越权 URL 进 403，未注册接口返 404'], 0.8, 5.6, 5.7, 1.12, 12, C.body, 'top', 9)
+  bulletBlock(s, ['scrypt 加盐哈希 + 常量时间安全校验', 'Token 24h；记住/会话双介质隔离', 'REST 403/423 + 网关 ACL 拦越权直发'], 0.8, 5.6, 5.7, 1.12, 12, C.body, 'top', 9)
 
   s.addText('控制指令下行链路（单一发布源）', { x: 7.0, y: 1.36, w: 5.8, h: 0.36, fontFace: FONT, fontSize: 15, bold: true, color: C.ink, margin: 0 })
   const flow = [
     ['① 界面按钮/摇杆', '指令参数携带 commandId 幂等键', C.blue, 'EFF6FF'],
     ['② Express 后端闸门', '鉴权 → 急停闸 → 限速 → 幂等记日志', C.tealDark, 'F0FDFA'],
-    ['③ ROS2 话题总线', '后端发布控制/任务话题至 9090 端口', C.blue, 'EFF6FF'],
+    ['③ ROS2 话题总线', '经 3001 鉴权网关通信，9090 仅本机', C.blue, 'EFF6FF'],
     ['④ 车端物理执行', 'cmd_mux 优先级仲裁后驱动小车', C.amberDark, 'FFFBEB'],
   ]
   flow.forEach(([t, d, col, bg], i) => {
@@ -364,17 +364,17 @@ function bulletBlock(slide, items, x, y, w, h, fontSize = 14, color = C.body, va
 {
   const s = pres.addSlide()
   addTitle(s, '04 测试结果总览：多层证据链全部通过', '严格区分零 Mock VM 物理实测、离线 Mock 隔离测试与在线底图专项，不混用口径')
-  kpiCard(s, 0.5, 1.38, 3.0, 1.62, '19 / 19', '零 Mock VM 全链路', '含 6 类告警与真实重连', C.teal)
+  kpiCard(s, 0.5, 1.38, 3.0, 1.62, '20 / 20', '零 Mock VM 全链路', '含 9090 回环与断连重连', C.teal)
   kpiCard(s, 3.62, 1.38, 3.0, 1.62, '3 / 3', '出厂模板实测完成', '全部 completed 100%', C.blue)
   kpiCard(s, 6.74, 1.38, 3.0, 1.62, `${e2e.stats.expected} / ${e2e.stats.expected}`, '离线备用 Mock E2E', `unexpected ${e2e.stats.unexpected}，耗时 ${(e2e.stats.duration / 1000).toFixed(0)}s`, C.teal)
   kpiCard(s, 9.86, 1.38, 2.97, 1.62, `${vitestTests} / ${vitestTests}`, 'Vitest 单元测试', `${vitestFiles} 文件 + Python 14/14`, C.blue)
 
   card(s, 0.5, 3.2, 6.3, 3.7)
   s.addText('各测试套件执行用例规模（项）', { x: 0.75, y: 3.32, w: 5.8, h: 0.34, fontFace: FONT, fontSize: 14.5, bold: true, color: C.ink, margin: 0 })
-  s.addChart(pres.charts.BAR, [{ name: '通过用例数', labels: ['零 Mock VM\n全链路', '出厂模板\n全程实测', '离线 Mock\nE2E', 'Vitest\n单测', 'Python\n单测'], values: [19, 3, 28, vitestTests, 14] }], {
+  s.addChart(pres.charts.BAR, [{ name: '通过用例数', labels: ['零 Mock VM\n全链路', '出厂模板\n全程实测', '离线 Mock\nE2E', 'Vitest\n单测', 'Python\n单测'], values: [20, 3, e2e.stats.expected, vitestTests, 14] }], {
     x: 0.7, y: 3.72, w: 5.9, h: 3.0, barDir: 'col',
     chartColors: [C.blue], showValue: true, dataLabelPosition: 'outEnd', dataLabelFontSize: 12, dataLabelColor: C.ink, dataLabelFontFace: FONT,
-    catAxisLabelColor: C.body, catAxisLabelFontSize: 10.5, catAxisLabelFontFace: FONT, valAxisMaxVal: 115, dataLabelFormatCode: '0',
+    catAxisLabelColor: C.body, catAxisLabelFontSize: 10.5, catAxisLabelFontFace: FONT, valAxisMaxVal: 170, dataLabelFormatCode: '0',
     valAxisLabelColor: C.muted, valGridLine: { color: 'E2E8F0', size: 0.5 }, showLegend: false,
   })
 
@@ -382,10 +382,10 @@ function bulletBlock(slide, items, x, y, w, h, fontSize = 14, color = C.body, va
   s.addText('质量与工程检查结论', { x: 7.25, y: 3.32, w: 5.3, h: 0.36, fontFace: FONT, fontSize: 14.5, bold: true, color: C.ink, margin: 0 })
   bulletBlock(s, [
     'ESLint 0/0；类型检查与构建通过',
-    '需求核对 114 项均通过（程序统计）',
-    'N01 零 Mock 链路，R22 在线底图专项',
-    '其余 113 项沿用原离线/专项口径',
-    '时钟差约 9.7s，统一按 ID 差集验收',
+    '16 缺陷双入口复测 32/32、专项 6/6',
+    '需求核对 114 项通过（口径分层标注）',
+    'N01 零 Mock 20/20，R22 在线底图专项',
+    '跨机按 ID 差集验收（避时钟偏差）',
   ], 7.25, 3.82, 5.35, 2.95, 13.5, C.body, 'top', 11)
   addFooter(s, 12)
 }
@@ -430,10 +430,11 @@ function bulletBlock(slide, items, x, y, w, h, fontSize = 14, color = C.body, va
 {
   const s = pres.addSlide()
   addTitle(s, '05 创新点①：面向工程可信度的「零 Mock 真实性工程」', '不把「模拟开关/写库记录」包装成测试通过，每一项演示都对应物理世界真实事件')
+  const offlineMs = zr.metrics.triggeredAlarms.find((a) => a.type === 'offline')?.found?.triggerValue ?? 3480
   const items = [
-    ['真实进程信号断流（非插假告警）', '对真实任务进程发 SIGSTOP 5s，心跳超时触发告警；定时 SIGCONT 强制恢复。', 'SIGSTOP 断流 · 离线触发 3278ms', C.tealDark],
+    ['真实进程信号断流（非插假告警）', '对真实任务进程发 SIGSTOP 5s，心跳超时触发告警；定时 SIGCONT 强制恢复。', `SIGSTOP 断流 · 离线触发 ${offlineMs}ms`, C.tealDark],
     ['真实相机 JPEG 落盘与时间对齐', '任务触发快照抓真实前视相机存盘；时间戳取落盘时刻，多次查 id/ts 不变。', '真实 JPEG 落盘 · 游标 ±5s 匹配', C.blue],
-    ['官方 SLAM 保存与独立修补快照', '调官方 save_map 服务写 PGM/YAML；画笔存独立文件发 /map_edited，不抢占实时地图。', '官方服务落盘 · PGM 像素核验通过', C.tealDark],
+    ['官方 SLAM 地图与磁盘地图库', 'save_map 真实落盘、磁盘列表/预览/删除；Int8Array 修复未知 -1 写盘变黑障碍。', '地图刷新不丢 · PGM 未知像素 205 核验', C.tealDark],
     ['物理机理模型与仿真内核分层', '电池库仑积分、热惯性温度、真实像素分割目标；CPU/内存直接读 /proc，不虚标 GPU。', '补能实测单步 SoC 上升 15.5%', C.amberDark],
   ]
   items.forEach(([t, d, tag, col], i) => {
@@ -511,7 +512,7 @@ function bulletBlock(slide, items, x, y, w, h, fontSize = 14, color = C.body, va
   s.addText('感谢聆听 · 敬请指正', { x: 1.0, y: 2.0, w: 11.33, h: 1.0, fontFace: FONT, fontSize: 46, bold: true, color: C.white, align: 'center', margin: 0, valign: 'middle' })
   s.addText('Q & A ｜ 全部代码、接口文档、操作手册、原型、报告与实测报告均已交付', { x: 1.0, y: 3.15, w: 11.33, h: 0.5, fontFace: FONT, fontSize: 17, color: C.tealLight, align: 'center', margin: 0 })
   card(s, 2.4, 4.1, 8.53, 1.75, C.navy2, '334155')
-  s.addText('零 Mock 19/19 ｜ 出厂模板 3/3 完成 ｜ 离线 E2E 28/28 通过\nVue3 + TypeScript ｜ ROS2 Humble ｜ Gazebo 物理仿真', { x: 2.7, y: 4.3, w: 7.93, h: 1.35, fontFace: FONT, fontSize: 14.5, color: C.ice, align: 'center', margin: 0, valign: 'middle' })
+  s.addText(`零 Mock 20/20 ｜ 16 缺陷复测 16/16 ｜ 离线 E2E ${e2e.stats.expected}/${e2e.stats.expected} 通过\nVue3 + TypeScript ｜ ROS2 Humble ｜ Gazebo 物理仿真`, { x: 2.7, y: 4.3, w: 7.93, h: 1.35, fontFace: FONT, fontSize: 14.5, color: C.ice, align: 'center', margin: 0, valign: 'middle' })
 }
 
 const outPath = path.join(ROOT_DIR, 'deliverables', '答辩PPT-无人车实时监控与任务控制前端系统.pptx')
