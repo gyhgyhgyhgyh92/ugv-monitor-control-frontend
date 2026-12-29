@@ -92,6 +92,7 @@ export class PhysicsEngine {
     this.cpuLoad = 12
     this.lastCpuSample = null
     this.mapExtra = null
+    this.slamPaused = false
     this.mapWidth = MAP_CONFIG.width
     this.mapHeight = MAP_CONFIG.height
     this.mapResolution = MAP_CONFIG.resolution
@@ -527,7 +528,7 @@ export class PhysicsEngine {
     // 激光与点云仅在有订阅者时计算发送，减少空转开销
     if (ros.subscriberCount('/scan') > 0) ros.publish('/scan', this.buildLaserScan())
     if (ros.subscriberCount('/points2') > 0) ros.publish('/points2', this.buildPointCloud2())
-    if (this.tickCount % 20 === 0 && ros.subscriberCount('/map') > 0) this.pushMapNow()
+    if (!this.slamPaused && this.tickCount % 20 === 0 && ros.subscriberCount('/map') > 0) this.pushMapNow()
 
     const pathPoints = this.planPoints.length >= 2 ? this.planPoints : [{ x: s.x, y: s.y }, { x: s.x + 1.5 * Math.cos(s.theta), y: s.y + 1.5 * Math.sin(s.theta) }]
     const pathMsg = this.buildPathMsg(pathPoints)

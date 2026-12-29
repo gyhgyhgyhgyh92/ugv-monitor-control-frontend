@@ -68,6 +68,7 @@ export class RosbridgeHub {
     this.advertisedTypes = new Map()
     this.onPublish = null // (topic, msg, ws) => void
     this.onSubscribe = null // (topic) => void
+    this.authorize = null // 可选网关 ACL：(ws, msg) => { allow, reason }；仅对 /api/rosbridge 连接生效
     this.lastHeartbeatAt = Date.now()
 
     this.wss.on('connection', (ws) => {
@@ -90,14 +91,31 @@ export class RosbridgeHub {
     })
   }
 
-  handleUpgrade(req, socket, head) {
+  handleUpgrade(req, socket, head, gatewayAuth = false) {
+    const isGateway = gatewayAuth === true
     this.wss.handleUpgrade(req, socket, head, (ws) => {
+      ws._gatewayAuthEnabled = isGateway && typeof this.authorize === 'function'
+      if (isGateway) {
+        try { ws._authToken = new URL(req.url || '/', 'http://localhost').searchParams.get('token') || '' } catch { ws._authToken = '' }
+      }
       this.wss.emit('connection', ws, req)
     })
   }
 
   handleMessage(ws, client, msg) {
     if (!msg || typeof msg.op !== 'string') return
+    if (ws._gatewayAuthEnabled && typeof this.authorize === 'function' && msg.op !== 'ping') {
+      const verdict = this.authorize(ws, msg)
+      if (verdict && !verdict.allow) {
+        if (ws.readyState === WebSocket.OPEN) {
+          if (msg.op === 'call_service' && msg.id) {
+            ws.send(JSON.stringify({ op: 'service_response', service: msg.service, id: msg.id, result: false, values: `403 ${verdict.reason || '无权限'}` }))
+          }
+          ws.send(JSON.stringify({ op: 'status', level: 'error', msg: `403 ${verdict.reason || '无权限'}`, ...(msg.id ? { id: msg.id } : {}) }))
+        }
+        return
+      }
+    }
     switch (msg.op) {
       case 'subscribe': {
         if (!msg.topic) return

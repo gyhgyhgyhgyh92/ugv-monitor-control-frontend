@@ -12,6 +12,9 @@ import { createStateStore } from './stateStore.js'
 import { createAlarmEngine } from './alarmEngine.js'
 import { createRosBridgeClient } from './rosBridgeClient.js'
 import { planRoute, metersToGeo, computeRigid2D, invertRigid2D, transform2D } from './plannerCore.js'
+import { createRosGateway } from './rosGateway.js'
+import { writeRosMapFiles, readPgmToOccupancyGrid, listMapFiles, resolveMapPaths, validateMapName, normalizeMapAnnotations } from './mapLibrary.js'
+import { getMappingStatus, setMappingPaused, saveMapViaService } from './slamControl.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -40,31 +43,6 @@ const ALLOWED_CONDITIONS = new Set([
   'overspeed_drive', 'approach_obstacle', 'battery_drain', 'env_temp_high',
   'sensor_offline', 'loc_lost_test', 'normal',
 ])
-
-function writeRosMapFiles(mapDir, payload) {
-  fs.mkdirSync(mapDir, { recursive: true })
-  const ts = Date.now()
-  const base = path.join(mapDir, `map_edited_${ts}`)
-  const w = Number(payload.width)
-  const h = Number(payload.height)
-  const data = Array.isArray(payload.data) ? payload.data : []
-  if (!w || !h || data.length < w * h) throw new Error('地图尺寸与数据长度不匹配')
-  const pixels = Buffer.alloc(w * h)
-  for (let i = 0; i < w * h; i++) {
-    const v = Number(data[i])
-    // OccupancyGrid 值 0~100/-1 映射标准 PGM（白 254 自由，黑 0 障碍，灰 205 未知；行序按 ROS PGM 底部为原点翻转）
-    const px = v < 0 ? 205 : v >= 65 ? 0 : Math.max(0, Math.min(254, Math.round(254 - (v / 100) * 254)))
-    const row = Math.floor(i / w)
-    const col = i % w
-    pixels[(h - 1 - row) * w + col] = px
-  }
-  const header = Buffer.from(`P5\n${w} ${h}\n255\n`, 'ascii')
-  fs.writeFileSync(base + '.pgm', Buffer.concat([header, pixels]))
-  const origin = payload.origin || { x: 0, y: 0 }
-  const yaml = `image: ${path.basename(base)}.pgm\nresolution: ${Number(payload.resolution) || 0.05}\norigin: [${Number(origin.x) || 0}, ${Number(origin.y) || 0}, 0]\nnegate: 0\noccupied_thresh: 0.65\nfree_thresh: 0.25\n`
-  fs.writeFileSync(base + '.yaml', yaml, 'utf8')
-  return { pgmPath: base + '.pgm', yamlPath: base + '.yaml', ts }
-}
 
 function defaultFindMissionRunnerPids() {
   const out = []
@@ -186,9 +164,8 @@ export async function createRealServer(options = {}) {
     const alt = req.headers['admin-token'] || req.headers['x-token']
     return typeof alt === 'string' ? alt.trim() : ''
   }
-  function sessionOf(req) {
-    const token = rawTokenOf(req)
-    if (!token) return null
+  function sessionByToken(token) {
+    if (!token || typeof token !== 'string') return null
     const sess = tokens.get(token)
     if (!sess) return null
     if (Date.now() - sess.createdAt > TOKEN_TTL) { tokens.delete(token); return null }
@@ -197,6 +174,9 @@ export async function createRealServer(options = {}) {
     sess.role = user.role
     sess.username = user.username
     return { token, user, role: user.role, username: user.username, permissions: permsOf(user.role) }
+  }
+  function sessionOf(req) {
+    return sessionByToken(rawTokenOf(req))
   }
   function authRequired(req, res, next) {
     const sess = sessionOf(req)
@@ -588,8 +568,8 @@ export async function createRealServer(options = {}) {
     res.json({ code: 200, data: saved, msg: '告警规则已保存' })
   })
 
-  // 路径规划：真实地图/雷达栅格 A* 计算 + 后端向 ROS /plan、/local_plan 发布 Path
-  app.post('/api/planning/route', authRequired, (req, res) => {
+  // 路径规划：真实地图/雷达栅格 A* 计算 + 后端向 ROS /plan、/local_plan 发布 Path（仅手动控制权限角色可用）
+  app.post('/api/planning/route', requirePerm('control:manual'), (req, res) => {
     try {
       const body = req.body || {}
       const pose = store.currentPose()
@@ -719,17 +699,125 @@ export async function createRealServer(options = {}) {
         data: (body.data || []).map((v) => (Number(v) < 0 ? -1 : Math.max(0, Math.min(100, Number(v) || 0)))),
       }
       rosClient.publish('/map_edited', 'nav_msgs/msg/OccupancyGrid', msg)
-      rosClient.publish('/map_convert_status', 'std_msgs/msg/String', { data: JSON.stringify({ status: 'done', detail: '修补地图快照已写入磁盘', map_path: saved.yamlPath, timestamp: saved.ts }) })
+      rosClient.publish('/map_convert_status', 'std_msgs/msg/String', { data: JSON.stringify({ status: 'done', source: 'map_save_edited', detail: '修补地图快照已写入磁盘', map_path: saved.yamlPath, timestamp: saved.ts }) })
       addLog({ username: req.auth?.username || 'user', role: req.auth?.role || 'user', commandType: 'map_save', params: { file: saved.yamlPath, width: w, height: h }, message: '地图文件已保存到 VM 磁盘' })
       res.json({ code: 200, success: true, message: '地图保存成功', data: { ok: true, message: '地图已保存到 VM 磁盘', path: saved.yamlPath } })
     } catch (e) {
-      res.json({ code: 400, msg: e.message || '保存地图失败' })
+      res.status(400).json({ code: 400, msg: e.message || '保存地图失败' })
     }
   }
-  for (const p of ['/api/map/save_edited', '/api/map/editor', '/map/save_edited', '/api/map/save', '/map/save']) app.post(p, authRequired, mapSaveHandler)
+  for (const p of ['/api/map/save_edited', '/api/map/editor', '/map/save_edited', '/api/map/save', '/map/save']) app.post(p, requirePerm('control:manual'), mapSaveHandler)
   app.get('/api/map/save_edited/health', (req, res) => res.json({ code: 200, ok: true, status: 'ok' }))
 
-  // 跟随：运行开关与模式由后端转发 /follow/mode_cmd；ROI/锁定由前端直发 ROS，后端如实同步记录状态
+  // ---------- 磁盘地图库（不中断实时 SLAM）：命名保存 / 列表 / 快照读取 / 删除 ----------
+  const mapsDir = path.join(dataDir, 'maps')
+  fs.mkdirSync(mapsDir, { recursive: true })
+  app.get('/api/maps', authRequired, (req, res) => {
+    ok(res, listMapFiles(mapsDir))
+  })
+  app.post('/api/maps/save', requirePerm('control:manual'), async (req, res) => {
+    const name = String(req.body?.name || '').trim()
+    if (!validateMapName(name)) {
+      return res.status(400).json({ code: 400, msg: '地图名称仅支持字母/数字开头，可含字母、数字、下划线、短横线（1-64 位）' })
+    }
+    let paths
+    try { paths = resolveMapPaths(mapsDir, name) } catch (e) {
+      return res.status(400).json({ code: 400, msg: e.message })
+    }
+    const exists = fs.existsSync(paths.pgmPath) || fs.existsSync(paths.yamlPath)
+    if (exists && req.body?.overwrite !== true) {
+      return res.status(409).json({ code: 409, msg: '同名地图已存在，请确认是否覆盖' })
+    }
+    try {
+      const r = await saveMapViaService(rosClient, paths.base, { timeoutMs: 25000 })
+      if (!r.ok) {
+        addLog({ username: req.auth.username, role: req.auth.role, commandType: 'map_library_save', params: { name, result: r.result }, result: 'failed', message: 'SLAM 地图保存未确认落盘' })
+        return res.status(500).json({ code: 500, msg: `SLAM 地图保存失败（服务结果码 ${Number.isFinite(r.result) ? r.result : '异常'}）` })
+      }
+      addLog({ username: req.auth.username, role: req.auth.role, commandType: 'map_library_save', params: { name }, message: '命名 SLAM 地图已保存到磁盘' })
+      return ok(res, { ok: true, name, path: r.yamlPath, message: '地图已保存到磁盘' }, '地图已保存')
+    } catch (e) {
+      addLog({ username: req.auth.username, role: req.auth.role, commandType: 'map_library_save', params: { name }, result: 'failed', message: String(e?.message || e).slice(0, 200) })
+      return res.status(503).json({ code: 503, msg: 'SLAM 地图保存服务不可用：' + (e?.message || '调用失败') })
+    }
+  })
+  app.get('/api/maps/:name', authRequired, (req, res) => {
+    const name = String(req.params.name || '')
+    if (!validateMapName(name)) return res.status(400).json({ code: 400, msg: '地图名称不合法' })
+    try {
+      const { pgmPath, yamlPath } = resolveMapPaths(mapsDir, name)
+      if (!fs.existsSync(pgmPath) || !fs.existsSync(yamlPath)) return res.status(404).json({ code: 404, msg: '地图文件不存在' })
+      const grid = readPgmToOccupancyGrid(fs.readFileSync(pgmPath), fs.readFileSync(yamlPath, 'utf8'))
+      return ok(res, { name, ...grid })
+    } catch (e) {
+      return res.status(400).json({ code: 400, msg: '地图文件读取失败：' + (e?.message || '') })
+    }
+  })
+  app.delete('/api/maps/:name', requirePerm('control:manual'), (req, res) => {
+    const name = String(req.params.name || '')
+    if (!validateMapName(name)) return res.status(400).json({ code: 400, msg: '地图名称不合法' })
+    try {
+      const { pgmPath, yamlPath } = resolveMapPaths(mapsDir, name)
+      if (!fs.existsSync(pgmPath) && !fs.existsSync(yamlPath)) return res.status(404).json({ code: 404, msg: '地图文件不存在' })
+      if (fs.existsSync(pgmPath)) fs.unlinkSync(pgmPath)
+      if (fs.existsSync(yamlPath)) fs.unlinkSync(yamlPath)
+      addLog({ username: req.auth.username, role: req.auth.role, commandType: 'map_library_delete', params: { name }, message: '已从磁盘删除地图文件' })
+      return ok(res, { ok: true, name }, '地图已删除')
+    } catch (e) {
+      return res.status(500).json({ code: 500, msg: '删除地图文件失败：' + (e?.message || '') })
+    }
+  })
+
+  // ---------- SLAM 建图暂停/继续（官方 pause_new_measurements + 参数回读确认） ----------
+  app.get('/api/slam/mapping', authRequired, async (req, res) => {
+    try {
+      const st = await getMappingStatus(rosClient)
+      return ok(res, { ...st, available: true })
+    } catch (e) {
+      return res.status(503).json({ code: 503, msg: 'SLAM 节点状态查询失败：' + (e?.message || ''), data: { available: false } })
+    }
+  })
+  app.post('/api/slam/mapping', requirePerm('control:manual'), async (req, res) => {
+    const action = String(req.body?.action || '').trim()
+    if (!['start', 'resume', 'stop', 'pause'].includes(action)) {
+      return res.status(400).json({ code: 400, msg: 'action 必须为 start / resume / stop / pause' })
+    }
+    const targetPaused = action === 'stop' || action === 'pause'
+    try {
+      const st = await setMappingPaused(rosClient, targetPaused)
+      addLog({ username: req.auth.username, role: req.auth.role, commandType: targetPaused ? 'slam_mapping_pause' : 'slam_mapping_resume', params: { action }, message: targetPaused ? '已暂停接收新扫描建图' : '已恢复接收新扫描建图' })
+      return ok(res, { ...st, available: true }, targetPaused ? '已暂停建图' : '已继续建图')
+    } catch (e) {
+      addLog({ username: req.auth.username, role: req.auth.role, commandType: 'slam_mapping_toggle', params: { action }, result: 'failed', message: String(e?.message || e).slice(0, 200) })
+      return res.status(503).json({ code: 503, msg: 'SLAM 建图状态切换失败：' + (e?.message || '') })
+    }
+  })
+
+  // ---------- 画布图层标注持久化（仅作图层显示与存档，不约束车端运动） ----------
+  const annotationsFile = path.join(dataDir, 'map_annotations.json')
+  const readAnnotations = () => {
+    try {
+      if (!fs.existsSync(annotationsFile)) return { virtual_walls: [], custom_paths: [], pois: [] }
+      return normalizeMapAnnotations(JSON.parse(fs.readFileSync(annotationsFile, 'utf8')))
+    } catch { return { virtual_walls: [], custom_paths: [], pois: [] } }
+  }
+  app.get('/api/map/annotations', authRequired, (req, res) => {
+    ok(res, readAnnotations())
+  })
+  app.post('/api/map/annotations', requirePerm('control:manual'), (req, res) => {
+    try {
+      const normalized = normalizeMapAnnotations(req.body || {})
+      const tmpFile = annotationsFile + '.tmp'
+      fs.writeFileSync(tmpFile, JSON.stringify(normalized), 'utf8')
+      fs.renameSync(tmpFile, annotationsFile)
+      addLog({ username: req.auth.username, role: req.auth.role, commandType: 'map_annotations_save', params: { walls: normalized.virtual_walls.length, paths: normalized.custom_paths.length, pois: normalized.pois.length }, message: '图层标注已保存' })
+      return ok(res, normalized, '标注已保存')
+    } catch (e) {
+      return res.status(400).json({ code: 400, msg: '标注数据不合法：' + (e?.message || '') })
+    }
+  })
+
+  // 跟随：全部写接口要求 control:manual，运行/模式/ROI/锁定统一由后端鉴权后转发 ROS（浏览器不直发）
   const followState = { running: false, mode: 'trace', roi: null, locked: false, targetId: null, config: {} }
   const followReply = (res, detail, okFlag = true) => {
     if (!okFlag) return res.json({ code: 200, ok: false, detail, ...followState, data: { ...followState } })
@@ -737,13 +825,15 @@ export async function createRealServer(options = {}) {
   }
   const sendFollowMode = () => rosClient.publish('/follow/mode_cmd', 'std_msgs/msg/String', { data: JSON.stringify({ running: followState.running, mode: followState.mode }) })
 
-  app.post('/api/follow/start', authRequired, (req, res) => {
+  app.post('/api/follow/start', requirePerm('control:manual'), (req, res) => {
+    if (getEstopActive()) return res.status(423).json({ code: 423, msg: '急停锁定中，无法启动跟随' })
     followState.running = true
     const sent = sendFollowMode()
     if (!sent) { followState.running = false; return followReply(res, '跟随启动指令发送失败（rosbridge 未连接）', false) }
+    addLog({ username: req.auth.username, role: req.auth.role, commandType: 'follow_start', params: { mode: followState.mode }, message: '智能跟随已启动' })
     return followReply(res, '跟随启动指令已下发至车端控制节点')
   })
-  app.post('/api/follow/stop', authRequired, (req, res) => {
+  app.post('/api/follow/stop', requirePerm('control:manual'), (req, res) => {
     followState.running = false
     followState.roi = null
     followState.locked = false
@@ -751,7 +841,7 @@ export async function createRealServer(options = {}) {
     sendFollowMode()
     return followReply(res, '跟随模式已停止')
   })
-  app.post('/api/follow/config', authRequired, (req, res) => {
+  app.post('/api/follow/config', requirePerm('control:manual'), (req, res) => {
     const mode = req.body?.mode !== undefined ? String(req.body.mode) : followState.mode
     if (!['trace', 'parallel', 'orbit'].includes(mode)) return res.status(200).json({ code: 400, msg: '不支持的跟随模式（仅支持 trace / parallel / orbit）' })
     followState.mode = mode
@@ -761,15 +851,36 @@ export async function createRealServer(options = {}) {
     if (!sent) return followReply(res, '跟随模式已记录，但下发 ROS 失败（rosbridge 未连接）', false)
     return followReply(res, '跟随模式已下发至车端控制节点')
   })
-  app.post('/api/follow/roi', authRequired, (req, res) => {
-    followState.roi = req.body || null
-    return followReply(res, '框选区域状态已记录（框选坐标由前端同步发布至 ROS /follow/roi）')
+  app.post('/api/follow/roi', requirePerm('control:manual'), (req, res) => {
+    if (getEstopActive()) return res.status(423).json({ code: 423, msg: '急停锁定中，无法下发框选跟随区域' })
+    const b = req.body || {}
+    const num = (v, def = 0) => (Number.isFinite(Number(v)) ? Number(v) : def)
+    const roiMsg = {
+      x_offset: Math.max(0, Math.round(num(b.x_offset, num(b.x_min, 0)))),
+      y_offset: Math.max(0, Math.round(num(b.y_offset, num(b.y_min, 0)))),
+      width: Math.max(1, Math.round(b.width !== undefined ? num(b.width, 1) : num(b.x_max, 1) - num(b.x_min, 0))),
+      height: Math.max(1, Math.round(b.height !== undefined ? num(b.height, 1) : num(b.y_max, 1) - num(b.y_min, 0))),
+      do_rectify: false,
+    }
+    const sent = rosClient.publish('/follow/roi', 'sensor_msgs/msg/RegionOfInterest', roiMsg)
+    if (!sent) return followReply(res, '框选区域发布到 ROS 失败（rosbridge 未连接）', false)
+    followState.roi = b || null
+    return followReply(res, '框选区域已下发至车端控制节点')
   })
-  app.post('/api/follow/lock', authRequired, (req, res) => {
+  app.post('/api/follow/lock', requirePerm('control:manual'), (req, res) => {
     const body = req.body || {}
-    followState.locked = body.locked !== undefined ? !!body.locked : body.target_id !== -1
-    followState.targetId = body.target_id ?? null
-    return followReply(res, followState.locked ? '目标锁定状态已记录（锁定框由前端同步发布至 ROS /follow/lock）' : '目标锁定已解除')
+    const nextLocked = body.locked !== undefined ? !!body.locked : body.target_id !== -1
+    if (getEstopActive() && nextLocked) return res.status(423).json({ code: 423, msg: '急停锁定中，无法锁定跟随目标' })
+    const bb = body.bbox || {}
+    const n0 = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : 0)
+    const lockData = nextLocked
+      ? [n0(body.class_id ?? 0), n0(body.target_id ?? 0), n0(bb.x_min ?? body.x_min), n0(bb.y_min ?? body.y_min), n0(bb.x_max ?? body.x_max), n0(bb.y_max ?? body.y_max)]
+      : [-1, -1, 0, 0, 0, 0]
+    const sent = rosClient.publish('/follow/lock', 'std_msgs/msg/Int32MultiArray', { data: lockData })
+    if (!sent) return followReply(res, '锁定状态发布到 ROS 失败（rosbridge 未连接）', false)
+    followState.locked = nextLocked
+    followState.targetId = nextLocked ? (body.target_id ?? null) : null
+    return followReply(res, nextLocked ? '目标锁定指令已下发至车端' : '目标锁定已解除并下发车端')
   })
   app.get('/api/follow/status', authRequired, (req, res) => followReply(res, 'ok'))
 
@@ -801,10 +912,21 @@ export async function createRealServer(options = {}) {
   if (fs.existsSync(path.join(publicDir, 'index.html'))) {
     app.use(express.static(publicDir))
     app.get('*', (req, res, next) => {
-      if (req.path.startsWith('/api') || req.path.startsWith('/ws')) return next()
+      if (req.path.startsWith('/api') || req.path.startsWith('/ws') || req.path.startsWith('/history-photos')) return next()
       res.sendFile(path.join(publicDir, 'index.html'))
     })
   }
+
+  // 浏览器 ROS 鉴权网关：上游固定为后端配置的回环 rosbridge（默认 ws://127.0.0.1:9090）
+  const rosGateway = createRosGateway({
+    upstreamUrl: rosbridgeUrl,
+    resolveSession: sessionByToken,
+    getEstopActive: () => getEstopActive(),
+    addLog,
+    logger,
+    allowInitialPoseTopic: false,
+    allowLegacyMapEditorTopic: false,
+  })
 
   let httpServer = null
   return {
@@ -812,6 +934,7 @@ export async function createRealServer(options = {}) {
     db,
     store,
     rosClient,
+    rosGateway,
     alarmEngine,
     dbCreatedAt,
     serverStartAt,
@@ -831,6 +954,8 @@ export async function createRealServer(options = {}) {
           try { pathname = new URL(req.url, 'http://localhost').pathname } catch { socket.destroy(); return }
           if (pathname === '/api/ws') {
             wssApi.handleUpgrade(req, socket, head, (ws) => wssApi.emit('connection', ws, req))
+          } else if (pathname === '/api/rosbridge') {
+            rosGateway.handleUpgrade(req, socket, head)
           } else {
             socket.destroy()
           }
@@ -846,6 +971,7 @@ export async function createRealServer(options = {}) {
       trackIntervals.clear()
       for (const t of trackTimeouts) clearTimeout(t)
       trackTimeouts.clear()
+      await rosGateway.close()
       try { rosClient.close() } catch { /* ignore */ }
       for (const ws of wssApi.clients) { try { ws.terminate() } catch { /* ignore */ } }
       wssApi.close()

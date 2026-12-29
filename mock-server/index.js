@@ -12,6 +12,8 @@ import { TaskManager } from './tasks.js'
 import { AlarmEngine } from './alarms.js'
 import { VideoManager } from './video.js'
 import { planGeoRoute, geoToMeters } from './planner.js'
+import { isAllowedRosFrame } from '../server/rosAcl.js'
+import { writeRosMapFiles, readPgmToOccupancyGrid, listMapFiles, resolveMapPaths, validateMapName, normalizeMapAnnotations } from '../server/mapLibrary.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -91,9 +93,8 @@ export async function createMockServer(options = {}) {
     return typeof alt === 'string' ? alt.trim() : ''
   }
 
-  function sessionOf(req) {
-    const token = rawTokenOf(req)
-    if (!token) return null
+  function sessionByToken(token) {
+    if (!token || typeof token !== 'string') return null
     const sess = tokens.get(token)
     if (!sess) return null
     if (Date.now() - sess.createdAt > TOKEN_TTL) {
@@ -105,6 +106,10 @@ export async function createMockServer(options = {}) {
     sess.role = user.role
     sess.username = user.username
     return { token, user, role: user.role, username: user.username, permissions: permsOf(user.role) }
+  }
+
+  function sessionOf(req) {
+    return sessionByToken(rawTokenOf(req))
   }
 
   function authRequired(req, res, next) {
@@ -562,7 +567,7 @@ export async function createMockServer(options = {}) {
   })
 
   // ---------- 路径规划与历史 ----------
-  app.post('/api/planning/route', authRequired, (req, res) => {
+  app.post('/api/planning/route', requirePerm('control:manual'), (req, res) => {
     const body = req.body || {}
     try {
       const result = planGeoRoute({
@@ -612,59 +617,162 @@ export async function createMockServer(options = {}) {
     res.json({ code: 200, data: photos })
   })
 
-  // ---------- 地图保存、跟随与摄像头（兼容主体原裸 fetch 不带 Token） ----------
+  // ---------- 地图保存（要求 control:manual，与真实后端权限一致） ----------
   const mapSaveHandler = (req, res) => {
-    const body = req.body || {}
-    const extraPayload = {
-      savedAt: Date.now(),
-      virtual_walls: body.virtual_walls || physics.mapExtra?.virtual_walls || [],
-      custom_paths: body.custom_paths || physics.mapExtra?.custom_paths || [],
-      pois: body.pois || physics.mapExtra?.pois || [],
-      width: body.width,
-      height: body.height,
+    try {
+      const body = req.body || {}
+      const extraPayload = {
+        savedAt: Date.now(),
+        virtual_walls: body.virtual_walls || physics.mapExtra?.virtual_walls || [],
+        custom_paths: body.custom_paths || physics.mapExtra?.custom_paths || [],
+        pois: body.pois || physics.mapExtra?.pois || [],
+        width: body.width,
+        height: body.height,
+      }
+      physics.mapExtra = extraPayload
+      writeJson(path.join(dataDir, 'map_extra.json'), extraPayload)
+      physics.applyEditedMap(body)
+      if (!physics.slamPaused) physics.pushMapNow()
+      rosHub.publish('/map_convert_status', {
+        data: JSON.stringify({ status: 'done', source: 'map_save_edited', detail: '地图保存成功', map_path: 'mock://maps/campus_map', timestamp: Date.now() }),
+      }, { force: true })
+      res.json({ code: 200, success: true, message: '地图保存成功', data: { ok: true, message: '地图已保存' } })
+    } catch (e) {
+      res.status(400).json({ code: 400, msg: e?.message || '地图保存失败' })
     }
-    physics.mapExtra = extraPayload
-    writeJson(path.join(dataDir, 'map_extra.json'), extraPayload)
-    physics.applyEditedMap(body)
-    physics.pushMapNow()
-    rosHub.publish('/map_convert_status', {
-      data: JSON.stringify({ status: 'done', detail: '地图保存成功', map_path: 'mock://maps/campus_map', timestamp: Date.now() }),
-    }, { force: true })
-    res.json({ code: 200, success: true, message: '地图保存成功', data: { ok: true, message: '地图已保存' } })
   }
-  for (const p of ['/api/map/save_edited', '/api/map/editor', '/map/save_edited', '/api/map/save', '/map/save']) {
-    app.post(p, mapSaveHandler)
-  }
+  app.post('/api/map/save_edited', requirePerm('control:manual'), mapSaveHandler)
+  app.post('/api/map/editor', requirePerm('control:manual'), mapSaveHandler)
+  app.post('/map/save_edited', requirePerm('control:manual'), mapSaveHandler)
+  app.post('/api/map/save', requirePerm('control:manual'), mapSaveHandler)
+  app.post('/map/save', requirePerm('control:manual'), mapSaveHandler)
   for (const p of ['/api/map/save_edited/health', '/map/save_edited/health']) {
     app.get(p, (req, res) => res.json({ code: 200, ok: true, status: 'ok', data: { ok: true } }))
   }
 
+  // Mock 磁盘地图库：与真实后端同名路由、真实写/读/删 PGM-YAML 文件（使用独立临时 dataDir 不污染仓库）
+  const mockMapsDir = path.join(dataDir, 'maps')
+  fs.mkdirSync(mockMapsDir, { recursive: true })
+  app.get('/api/maps', authRequired, (req, res) => ok(res, listMapFiles(mockMapsDir)))
+  app.post('/api/maps/save', requirePerm('control:manual'), (req, res) => {
+    const name = String(req.body?.name || '').trim()
+    if (!validateMapName(name)) return res.status(400).json({ code: 400, msg: '地图名称仅支持字母/数字开头，可含字母、数字、下划线、短横线（1-64 位）' })
+    const paths = resolveMapPaths(mockMapsDir, name)
+    if ((fs.existsSync(paths.pgmPath) || fs.existsSync(paths.yamlPath)) && req.body?.overwrite !== true) {
+      return res.status(409).json({ code: 409, msg: '同名地图已存在，请确认是否覆盖' })
+    }
+    try {
+      const bytes = Buffer.from(String(physics.mapBase64 || ''), 'base64')
+      const gridData = Array.from(bytes, (b) => (b === 255 || b === 205 ? -1 : b))
+      const saved = writeRosMapFiles(mockMapsDir, {
+        width: physics.mapWidth || 100,
+        height: physics.mapHeight || 100,
+        resolution: physics.mapResolution || 0.2,
+        origin: { x: physics.mapOriginX || 0, y: physics.mapOriginY || 0 },
+        data: gridData.length >= (physics.mapWidth || 100) * (physics.mapHeight || 100) ? gridData : new Array((physics.mapWidth || 100) * (physics.mapHeight || 100)).fill(0),
+      }, name)
+      addLog({ username: req.auth.username, role: req.auth.role, commandType: 'map_library_save', params: { name }, message: '地图已保存到磁盘' })
+      return ok(res, { ok: true, name, path: saved.yamlPath, message: '地图已保存到磁盘' }, '地图已保存')
+    } catch (e) {
+      return res.status(500).json({ code: 500, msg: '地图写盘失败：' + (e?.message || '') })
+    }
+  })
+  app.get('/api/maps/:name', authRequired, (req, res) => {
+    const name = String(req.params.name || '')
+    if (!validateMapName(name)) return res.status(400).json({ code: 400, msg: '地图名称不合法' })
+    try {
+      const { pgmPath, yamlPath } = resolveMapPaths(mockMapsDir, name)
+      if (!fs.existsSync(pgmPath) || !fs.existsSync(yamlPath)) return res.status(404).json({ code: 404, msg: '地图文件不存在' })
+      const grid = readPgmToOccupancyGrid(fs.readFileSync(pgmPath), fs.readFileSync(yamlPath, 'utf8'))
+      return ok(res, { name, ...grid })
+    } catch (e) {
+      return res.status(400).json({ code: 400, msg: '地图读取失败：' + (e?.message || '') })
+    }
+  })
+  app.delete('/api/maps/:name', requirePerm('control:manual'), (req, res) => {
+    const name = String(req.params.name || '')
+    if (!validateMapName(name)) return res.status(400).json({ code: 400, msg: '地图名称不合法' })
+    try {
+      const { pgmPath, yamlPath } = resolveMapPaths(mockMapsDir, name)
+      if (!fs.existsSync(pgmPath) && !fs.existsSync(yamlPath)) return res.status(404).json({ code: 404, msg: '地图文件不存在' })
+      if (fs.existsSync(pgmPath)) fs.unlinkSync(pgmPath)
+      if (fs.existsSync(yamlPath)) fs.unlinkSync(yamlPath)
+      addLog({ username: req.auth.username, role: req.auth.role, commandType: 'map_library_delete', params: { name }, message: '地图已删除' })
+      return ok(res, { ok: true, name }, '地图已删除')
+    } catch (e) {
+      return res.status(500).json({ code: 500, msg: '删除地图失败：' + (e?.message || '') })
+    }
+  })
+
+  app.get('/api/slam/mapping', authRequired, (req, res) => {
+    ok(res, { paused: !!physics.slamPaused, mapping: !physics.slamPaused, available: true })
+  })
+  app.post('/api/slam/mapping', requirePerm('control:manual'), (req, res) => {
+    const action = String(req.body?.action || '').trim()
+    if (!['start', 'resume', 'stop', 'pause'].includes(action)) {
+      return res.status(400).json({ code: 400, msg: 'action 必须为 start / resume / stop / pause' })
+    }
+    const targetPaused = action === 'stop' || action === 'pause'
+    physics.slamPaused = targetPaused
+    addLog({ username: req.auth.username, role: req.auth.role, commandType: targetPaused ? 'slam_mapping_pause' : 'slam_mapping_resume', params: { action }, message: targetPaused ? '已暂停接收新扫描建图' : '已恢复接收新扫描建图' })
+    ok(res, { paused: targetPaused, mapping: !targetPaused, available: true })
+  })
+
+  const mockAnnotationsFile = path.join(dataDir, 'map_annotations.json')
+  app.get('/api/map/annotations', authRequired, (req, res) => {
+    try {
+      if (!fs.existsSync(mockAnnotationsFile)) return ok(res, { virtual_walls: [], custom_paths: [], pois: [] })
+      return ok(res, normalizeMapAnnotations(JSON.parse(fs.readFileSync(mockAnnotationsFile, 'utf8'))))
+    } catch { return ok(res, { virtual_walls: [], custom_paths: [], pois: [] }) }
+  })
+  app.post('/api/map/annotations', requirePerm('control:manual'), (req, res) => {
+    try {
+      const norm = normalizeMapAnnotations(req.body || {})
+      const tmp = mockAnnotationsFile + '.tmp'
+      fs.writeFileSync(tmp, JSON.stringify(norm), 'utf8')
+      fs.renameSync(tmp, mockAnnotationsFile)
+      addLog({ username: req.auth.username, role: req.auth.role, commandType: 'map_annotations_save', params: { pois: norm.pois.length }, message: '标注已保存' })
+      return ok(res, norm, '标注已保存')
+    } catch (e) {
+      return res.status(400).json({ code: 400, msg: '标注数据不合法：' + (e?.message || '') })
+    }
+  })
+
+  // Mock 历史抓拍静态目录（供开发代理与图片解码测试返回真实 JPEG 而非 SPA HTML）
+  const mockPhotoDir = path.join(dataDir, 'photos')
+  fs.mkdirSync(mockPhotoDir, { recursive: true })
+  app.use('/history-photos', express.static(mockPhotoDir))
+
   const followState = { running: false, mode: 'trace', roi: null, locked: false, targetId: null, config: {} }
   const followReply = (res, detail) =>
     res.json({ code: 200, ok: true, detail, ...followState, data: { ...followState } })
-  app.post('/api/follow/start', (req, res) => {
+  app.post('/api/follow/start', requirePerm('control:manual'), (req, res) => {
+    if (physics.state.estopActive) return res.status(423).json({ code: 423, msg: '急停锁定中，无法启动跟随' })
     followState.running = true
     followReply(res, '跟随模式已启动')
   })
-  app.post('/api/follow/stop', (req, res) => {
+  app.post('/api/follow/stop', requirePerm('control:manual'), (req, res) => {
     followState.running = false
     followState.roi = null
     followState.locked = false
     followState.targetId = null
     followReply(res, '跟随模式已停止')
   })
-  app.post('/api/follow/config', (req, res) => {
+  app.post('/api/follow/config', requirePerm('control:manual'), (req, res) => {
     if (req.body?.mode) followState.mode = String(req.body.mode)
     followState.config = { ...followState.config, ...(req.body || {}) }
     followReply(res, '跟随参数已更新')
   })
-  app.post('/api/follow/roi', (req, res) => {
+  app.post('/api/follow/roi', requirePerm('control:manual'), (req, res) => {
+    if (physics.state.estopActive) return res.status(423).json({ code: 423, msg: '急停锁定中，无法下发框选区域' })
     followState.roi = req.body || null
     followReply(res, '目标区域已发送')
   })
-  app.post('/api/follow/lock', (req, res) => {
+  app.post('/api/follow/lock', requirePerm('control:manual'), (req, res) => {
     const body = req.body || {}
-    followState.locked = body.locked !== undefined ? !!body.locked : body.target_id !== -1
+    const nextLocked = body.locked !== undefined ? !!body.locked : body.target_id !== -1
+    if (physics.state.estopActive && nextLocked) return res.status(423).json({ code: 423, msg: '急停锁定中，无法锁定目标' })
+    followState.locked = nextLocked
     followState.targetId = body.target_id ?? null
     followState.lockInfo = body
     followReply(res, followState.locked ? '目标已锁定' : '目标锁定已解除')
@@ -827,6 +935,27 @@ export async function createMockServer(options = {}) {
     res.end('WebSocket Rosbridge endpoint')
   })
 
+  // Mock 网关鉴权：/api/rosbridge 带 token 连接按与真实网关一致的 ACL 校验；独立 9090 仅供离线测试只读探针
+  const wsRejectLogAt = new Map()
+  rosHub.authorize = (ws, msg) => {
+    const session = sessionByToken(ws._authToken || '')
+    if (!session) return { allow: false, reason: '401 登录状态已失效，请重新登录' }
+    const verdict = isAllowedRosFrame(session, msg, {
+      isEstopActive: () => !!physics.state.estopActive,
+      allowInitialPoseTopic: true,
+      allowLegacyMapEditorTopic: true,
+    })
+    if (!verdict.allow) {
+      const now = Date.now()
+      if (now - (wsRejectLogAt.get(session.token) || 0) >= 5000) {
+        wsRejectLogAt.set(session.token, now)
+        if (wsRejectLogAt.size > 1000) wsRejectLogAt.clear()
+        addLog({ username: session.username, role: session.role, commandType: 'ros_acl_reject', params: { op: msg.op, topic: msg.topic || '', service: msg.service || '', reason: verdict.reason }, result: 'failed', message: `网关拦截越权 ROS 操作: ${verdict.reason}` })
+      }
+    }
+    return verdict
+  }
+
   const makeUpgradeHandler = (isRosStandalone) => (req, socket, head) => {
     let pathname = ''
     try {
@@ -845,7 +974,7 @@ export async function createMockServer(options = {}) {
         socket.destroy()
         return
       }
-      rosHub.handleUpgrade(req, socket, head)
+      rosHub.handleUpgrade(req, socket, head, !isRosStandalone && pathname === '/api/rosbridge')
       return
     }
     socket.destroy()

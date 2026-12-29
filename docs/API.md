@@ -689,9 +689,28 @@
 
 > **与离线 Mock 的重要差异**：VM 真实后端的 `/api/ws` **不广播 `task_status`**。AI 任务进度由前端 `taskChainStore` 通过 `roslib` 订阅官方 rosbridge（9090）的 **`/task_chain/status`** 话题实时获取（4Hz）；因此不打开业务 `/api/ws` 也不影响任务进度显示（业务 `/api/ws` 主要负责告警与急停的即时广播与通知提示音）。
 
-### 9.2 官方 rosbridge v2 协议 `ws://192.168.88.128:9090`
+### 9.2 浏览器 ROS 鉴权网关 `ws://192.168.88.128:3001/api/rosbridge`（内部上游官方 rosbridge `ws://127.0.0.1:9090`）
 
-- VM 运行官方 ROS2 `rosbridge_server`（启动文件 `rosbridge_websocket_launch.xml`，`address:=0.0.0.0`，端口 `9090`）。前端通过 `roslib`（`src/api/ros.ts`）连接，支持标准 `subscribe / unsubscribe / advertise / unadvertise / publish / call_service` 与 `throttle_rate`（ms）。
+- **正式零 Mock 架构（安全收口，修复 P0 旁路）**：VM 官方 `rosbridge_server` 绑定 **`address:=127.0.0.1`（仅本机回环，外部网络无法直连 9090）**。浏览器前端（`roslib` 与 `sensor` store 的 altara 适配器）统一连接 VM 后端 3001 上的鉴权网关 **`/api/rosbridge?token=<Admin-Token>`**；开发态 5173 通过 Vite `/api` 代理（`ws:true`）同源访问网关。离线 Mock 也在 3001 提供同名 `/api/rosbridge` 并执行同等 ACL；Mock 独立 9090 端口仅供本机离线测试只读订阅探针。
+- **握手与逐帧鉴权**：
+  - 握手缺少有效 `token`、Token 过期或已被注销 → 返回 HTTP `401` 拒绝升级。连接期间若用户退出登录/被删除 Token/角色被修改，下一条帧实时重查会话并拒绝或断开连接（关闭码 `4401`）。
+  - 每个浏览器网关连接对应一条独立的网关→回环上游 `ws://127.0.0.1:9090` 连接，转发上游 `publish` 消息给订阅者。
+  - 被拒绝的操作不转发到车端、不中断只读遥测订阅：返回标准 rosbridge `{ "op": "status", "level": "error", "msg": "403 ...", "id": "<原帧id>" }`（被拒绝的 `call_service` 另回 `{ "op": "service_response", "result": false, ... }`），并按每连接 5 秒限频写入 `ros_acl_reject` 审计日志。
+- **网关 ACL 白名单（`server/rosAcl.js` 纯函数判定）**：
+
+| 操作（`op`） | 允许范围 | 权限与约束 |
+|---|---|---|
+| `subscribe` / `unsubscribe` | 所有话题 | 有效登录会话即可（只读遥测） |
+| `call_service` | `/rosapi/` 前缀（如 `/rosapi/topics`、`/rosapi/get_time`） | 其余一切服务调用拒绝（改走后端 REST） |
+| `advertise` / `unadvertise` / `publish` | `/cmd_vel`、`/cmd_vel_*`、`/twist_mux/input/teleop` | `control:manual`；急停锁存期间仅放行零速度（非零拒绝） |
+| 同上 | `/safety_status`、`/emergency_stop` | `control:manual`；`data:true` 随时允许；`data:false` **仅当后端 `estopActive=false` 时**允许（解锁必须走 `/api/control/estop/release`） |
+| 同上 | `/inspection_cmd`、`/waypoint_user_path` | `task:manage`；`inspection_cmd` 的 `start`/`resume` 在急停锁存时拒绝 |
+| 同上 | `/map_convert_cmd` | `control:manual`（保存栅格地图） |
+| 同上 | `/initialpose`、`/map_editor/update` | 正式零 Mock 网关**拒绝**（仅离线 Mock 网关允许 `control:manual` 使用） |
+| 其他全部发布话题（如 `/goal_pose`、`/follow/*`、`/task_chain/command`、`/ugv/gz_cmd_vel`、`/odom` 等） | 拒绝浏览器直发 | 防止绕过 RBAC 驱动物理车（BUG-005） |
+| `advertise_service` / `service_response` / `send_action_goal` / `advertise_action` 等 | 一律拒绝 | 禁止浏览器冒充 ROS 服务/动作服务器 |
+
+- 以下为后端自身（`server/` 内 `rosClient` 直连回环 `127.0.0.1:9090`）或经网关允许转发的话题总表。VM 官方 rosbridge 启动文件为 `rosbridge_websocket_launch.xml`（`address:=127.0.0.1`）。
 - 断线重连参数（`src/config/index.ts`）：初始退避 `1000 ms`、最大退避 `8000 ms`、最多重连 `8` 次、单次连接超时 `4500 ms`，重连成功后自动恢复全部订阅描述符；用户可在顶部栏「自动重连」开关控制。本次零 Mock 实测真实重启 VM 上 rosbridge 进程后，前端自动检测离线并在 rosbridge 恢复后自动回在线（19/19 验收项之一）。
 
 - **主要订阅话题（VM 真实存在，ROS2 Humble 消息类型）**：
@@ -769,9 +788,29 @@
 | 真实工况告警 | `POST /api/control/test-condition` | 转发 `/test_condition` 或对 `mission_runner` SIGSTOP 5s（绝不直写告警表） | 改变小车速度/障碍距离/电池放电倍率/热惯性目标温度/心跳静默 | `alarmEngine` 每 400ms 按阈值计算 → 写 `alarms` 表 → `/api/ws` 广播 `alarm`/`alarm_update` |
 | AI 路径规划 | `POST /api/planning/route` | 世界系逆映射栅格 + 0.45m 膨胀 + A* + 拉绳简化 | 发布 `/plan`、`/local_plan`（`map` 系 Path）供 SLAM 画布显示 | REST 返回 `meterPoints`/`points` → 前端「生成导航任务」展开为 `nav` 步骤链 → `/api/tasks/dispatch` |
 | 定点拍照与回放 | 任务内 `photo` 步骤（或订阅 `/snapshot/request`） | 订阅 `/snapshot/request` → HTTP 抓 `8080/snapshot` → 写 `photo_<ts>.jpg` | Gazebo 前视相机 → `parameter_bridge` → `/camera/image_raw` → `web_video_server`（8080） | `/api/history/photos` 列表 + `/history-photos/*.jpg`；前端按游标 ±5s 匹配 |
-| 保存修补地图 | `POST /api/map/save_edited` | 写独立 `map_edited_<ts>.pgm/.yaml` 快照，发 `/map_edited` | `/map_edited` 独立于 SLAM `/map` | REST 返回 yaml 路径并写日志，画布继续显示实时 SLAM 图 |
-| 官方 SLAM 建图保存 | 前端 roslib 直发 `/map_convert_cmd` | 后端不经手（或经 rosbridge 透传） | `mission_runner` 调 `/slam_toolbox/save_map` 服务写 PGM/YAML | 订阅 `/map_convert_status` 接收真实 `done`/`error` |
-| 视觉跟随 | `/api/follow/start|stop|config` + 前端直发 `/follow/roi`、`/follow/lock` | 转发 `/follow/mode_cmd` 并记录后端跟随状态 | `mission_runner` 按 `follow_logic.py` 三模式控制律发 `/cmd_vel_auto` | `/yolo_detections`、前端锁定状态与车辆物理运动反馈 |
+| 保存修补地图 | `POST /api/map/save_edited`（`control:manual`） | 写独立 `map_edited_<ts>.pgm/.yaml` 快照（未知保持 `205`），发 `/map_edited` | `/map_edited` 独立于 SLAM `/map` | REST 返回 yaml 路径并写日志，画布继续显示实时 SLAM 图 |
+| 官方 SLAM 建图保存 | 前端 roslib 经网关发 `/map_convert_cmd`（`control:manual`）或 `POST /api/maps/save` | 网关校验 `control:manual`；`POST /api/maps/save` 直接调 `callService` | `/map_convert_cmd` 由 `mission_runner` 调 `/slam_toolbox/save_map`；或后端直调该服务 | `/map_convert_status` `done`/`error`；`POST /api/maps/save` 同步返回落盘路径 |
+| 视觉跟随 | `POST /api/follow/start|stop|config|roi|lock`（均 `control:manual`） | 后端校验权限与急停 423 后发布 `/follow/mode_cmd`、`/follow/roi`、`/follow/lock` | `mission_runner` 按 `follow_logic.py` 三模式控制律发 `/cmd_vel_auto` | `/yolo_detections`、REST 回执 `ok` 与车辆物理运动反馈 |
+
+### 10.1 新增 REST 接口明细（地图库、SLAM 建图控制与图层标注）
+
+以下路由在 VM 真实后端 `server/` 与离线 Mock `mock-server/` 均注册（Mock 离线落盘到测试临时 `dataDir/maps`）：
+
+| 方法 | 路径 | 权限 | 请求体 / 参数 | 响应与说明 |
+|---|---|---|---|---|
+| GET | `/api/maps` | 登录即可（`authRequired`） | 无 | 返回磁盘上 `.pgm` 与 `.yaml` **成对存在**的地图数组 `{ name, mtime, pgmBytes }`（含 `slam_map_*`、命名地图与成对快照），按时间倒序 |
+| POST | `/api/maps/save` | `control:manual` | `{ "name": "map_01", "overwrite": false }` | 名称须匹配 `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`（英文/数字开头，可含字母、数字、下划线、短横线；兼容官方 `map_saver` 字符限制且天然防路径穿越）。后端调官方 `/slam_toolbox/save_map`（`slam_toolbox/srv/SaveMap`）写入 `data/maps/<name>.pgm/.yaml`，并核实返回码 `result===0` 与文件非空后才返回 `200`；非法名 `400`；同名未 `overwrite:true` 返回 `409`；保存失败/服务异常返回 `500`/`503` |
+| GET | `/api/maps/:name` | 登录即可（`authRequired`） | 路径参数 `:name` | 读取 `<name>.pgm/.yaml` 解析为 `{ name, width, height, resolution, origin:{x,y,theta}, data:number[] }`（`data` 为行 0 在底部的 `-1` 未知 / `0` 空闲 / `100` 占用，供前端画布预览，不修改 SLAM 状态）；不存在 `404` |
+| DELETE | `/api/maps/:name` | `control:manual` | 路径参数 `:name` | 校验名称与目录包含关系后真实删除 `<name>.pgm` 和 `.yaml` 并写日志；不存在 `404`；绝不触碰实时 SLAM `/map` |
+| GET | `/api/slam/mapping` | 登录即可（`authRequired`） | 无 | 通过 `/slam_toolbox/get_parameters` 读取 `paused_new_measurements` 返回 `{ paused, mapping: !paused, available: true }`；查询失败 `503` |
+| POST | `/api/slam/mapping` | `control:manual`（`retryable:false`） | `{ "action": "start" | "resume" | "stop" | "pause" }` | `stop`/`pause` 暂停接收新扫描，`start`/`resume` 恢复。先读参数确认当前态，仅当与目标不同时调一次 `/slam_toolbox/pause_new_measurements`（该官方服务为空请求翻转开关），再复读参数确认一致后才返回 `{ paused, mapping, available:true }`；不一致/超时返回 `503` 不谎报成功。**注**：官方实现暂停后 `/map` 仍每 2s 心跳重发同一地图快照，但新激光不再入图且前端暂停画布回灌 |
+| GET | `/api/map/annotations` | 登录即可（`authRequired`） | 无 | 返回已保存的画布标注 `{ virtual_walls, custom_paths, pois }`（默认空数组） |
+| POST | `/api/map/annotations` | `control:manual` | `{ virtual_walls, custom_paths, pois }` | 校验数组数量与坐标有限性后原子写入 `data/map_annotations.json` 并写日志；仅作图层显示与存档，**不约束车端运动** |
+
+其他权限收紧说明：
+- `POST /api/map/save_edited`（及 `/api/map/editor`、`/map/save_edited`、`/api/map/save`、`/map/save`）：由 `authRequired` 收紧为 `requirePerm('control:manual')`，viewer 返回 `403`。
+- `POST /api/planning/route`：由 `authRequired` 收紧为 `requirePerm('control:manual')`。
+- `POST /api/follow/start|stop|config|roi|lock`：均要求 `control:manual`；急停锁定期 `start`/`roi`/锁定目标返回 HTTP `423`（解锁/停止始终允许有权限者执行）；`/roi` 与 `/lock` 由后端真实发布到 ROS 话题而非仅记录内存。
 
 ---
 
