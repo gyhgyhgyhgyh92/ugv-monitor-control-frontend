@@ -1,6 +1,6 @@
 # 项目交接文档（Handoff）
 
-> 生成日期：2026-12-28（同日更新：`R22` 高德实测通过、`N01` 零 Mock 联调通过，并完成零 Mock 巩固轮缺陷修复与 19/19 项扩充验收）
+> 生成日期：2026-12-28（2026-12-29 更新：完成全量浏览器测试与 16 项缺陷报告、GitHub 公开仓库推送与忽略文件整理；此前 `R22` 高德实测通过、`N01` 零 Mock 联调通过并完成零 Mock 巩固轮 19/19 项扩充验收）
 > 工程根目录：`d:\课设\前端`
 > 面向接手人：后续开发者、下一段 AI 会话、课程设计答辩与部署人员
 
@@ -181,7 +181,7 @@ node scripts/verify-zero-mock-vm.mjs 192.168.88.128 --with-reconnect # 19/19 检
 2. 高德在线地图（`R22`）与 Linux VM 联调（`N01`）：均已实测通过 ✅，无需再补。若要演示无网络离线底图，可在切回离线 Mock 模式时把 `VITE_MAP_PROVIDER` 设为 `leaflet` 或留空 `VITE_AMAP_KEY`。
 3. 本地离线 Mock 备用演示：把 `.env.local` 改为 `VITE_DATA_MODE=mock`、`VITE_ROSBRIDGE_URL=` 后执行 `npm run build && npm start`（或 `npm run dev`），访问 `http://localhost:3001`；用完后改回 `external` 并重新 `npm run build` 即恢复零 Mock 包。若需在本机 Vite 开发态直连 VM（避免本机 Mock），设 `VITE_DATA_MODE=external`、`VITE_DEV_PROXY_TARGET=http://192.168.88.128:3001` 再 `npm run dev`。
 4. 课程材料已全部完成并位于 `deliverables/`（报告 docx/pdf、原型图集与 `prototype/` 全套、接口文档、操作手册、17 页 PPT、276.51s 带中文语音旁白演示视频 MP4）；逐项对照、证据口径与用户仅剩的手动填写项见 `deliverables/README.md`。
-5. 本仓库已建立 Git 提交历史；`.gitignore` 已排除 `.env.local`、`node_modules/`、`mock-server/data/`、`test-results/` 与 `deliverables/*.mp4`（MP4 保留磁盘文件交付）。
+5. 本仓库已推送至 GitHub 公开仓库 `https://github.com/gyhgyhgyhgyh92/ugv-monitor-control-frontend`（`main` 与本地 HEAD 一致）；`.gitignore` 已排除 `.env.local`、`.env.*.local`、`node_modules/`、`mock-server/data/`、`mock-server/media/hls/`（91MB 可再生 HLS 分片已移出跟踪、本地保留）、`test-results/` 与 `deliverables/*.mp4`（MP4 保留磁盘文件交付）。
 
 ## 11. 交付收尾与运动/规划根因治理记录（2026-12-28 晚）
 
@@ -199,3 +199,48 @@ node scripts/verify-zero-mock-vm.mjs 192.168.88.128 --with-reconnect # 19/19 检
   - 退出登录时若后台轮询撞上旧 Token 失效会弹模态框「登录状态已过期，请重新登录」挡住后续点击；`record.mjs` 已内置 700ms 模态守护自动点「取消」（严格跳过含「确认解锁」的急停二次确认框）。
   - ffmpeg 单命令塞 20 张以上 `-loop 1` PNG 进链式 `overlay` 会因帧队列堆积报 `Cannot allocate memory`；`build.mjs` 已改为先出无字幕母版再按每批 ≤4 张有限时长输入分批 overlay。字幕断句按 28 字分句 + ≤4 字短尾并入前句，避免「搜/索」跨屏断词。
 - **未在真实客户端验证的项（已在 `deliverables/README.md` 如实披露）**：Figma 插件仅经 Node `vm` 模拟 API 测试（未在真实 Figma 桌面客户端运行，`.fig` 需用户在 Figma 跑插件另存）；PDF 为同源 Chromium 打印而非 Word 另存；PPT 用 Pillow 渲染 QA 而非 PowerPoint COM；视频经抽帧/像素/电平验证未人工完整听片。
+
+## 12. 全面浏览器测试、缺陷台账与远程推送（2026-12-29）
+
+### 12.1 测试结论与证据
+
+- 使用 `@skill:playwright-browser-use`（可见 Chrome 守护进程）对 **正式零 Mock 环境**执行 T01–T10 全量浏览器测试：主入口 `http://localhost:5173`（`npm run dev` external，Vite 代理 VM）+ 对照入口 `http://192.168.88.128:3001`（VM 原生托管），覆盖 5 档视口（1920×1080、1440×900、1366×768、768×1024、375×667）与三角色。
+- 共 **89 个检查点：73 PASS / 16 FAIL / 0 BLOCKED**（通过率 82.0%），确认 **16 个缺陷**（与 16 个 FAIL 一一对应）：致命 P0 **1**、严重 P1 **6**、一般 P2 **6**、轻微 P3 **3**。
+- 完整问题报告：`docs/测试问题报告.md`（每条含涉及模块与路由、严重程度、问题描述、前置条件、复现步骤、预期/实际结果、复现验证记录、证据路径、根因线索与建议）；结构化原始数据 `test-results/browser-test/results.json`、`bugs.json`，截图 `screenshots/`、下载样本 `downloads/`、日志 `logs/`，报告生成脚本 `test-results/browser-test/build-md.mjs`。
+- 按用户选择仅测正式零 Mock 环境，本地 Mock 专属分支（四路 HLS、RTMP 转流、`scene-*` 注入、Mock 双 HLS 历史回放）未覆盖。
+
+### 12.2 16 项缺陷台账（优先修复顺序）
+
+| 编号 | 严重度 | 模块 | 标题 | 检查点 |
+|---|---|---|---|---|
+| BUG-005 | 致命 P0 | 权限安全 / SLAM 导航 | viewer 经 rosbridge 直发 `/waypoints_json`、`/inspection_cmd` 绕过 RBAC 驱动物理车（admin 阳性对照 0.618m、viewer 0.562m） | T03-07 |
+| BUG-001 | 严重 P1 | 登录认证 | 取消「记住登录状态」后登录即删 `Admin-Token`，Axios 缺 `Authorization` 返回 401 并弹过期框 | T01-08 |
+| BUG-004 | 严重 P1 | 权限安全 / 地图写盘 | viewer 点击「保存修补地图」真实写 PGM/YAML 到 VM 磁盘（`/api/map/save_edited` 仅 `authRequired`） | T03-05 |
+| BUG-007 | 严重 P1 | SLAM 地图保存 | 「保存地图」仅写浏览器内存数组并弹成功，0 写盘、刷新即丢 | T03-09 |
+| BUG-010 | 严重 P1 | 急停状态同步 | 刷新页面后前端 `safetyStopped` 复位为 false，后端仍 `estopActive=true` 且 423 拒绝 | T05-06 |
+| BUG-013 | 严重 P1 | 操作与任务日志 | `src/pinia/log.ts:71-72` 用 `mapped` 自身 ID 集合过滤 `mapped`，后端 500 条日志全丢、导出仅空表头 | T07-09 |
+| BUG-014 | 严重 P1 | 开发代理 | `vite.config.ts:23-26` 未代理 `/history-photos`，开发入口历史抓拍返回 SPA HTML（`naturalWidth=0`；VM 原生 3001 正常） | T08-03 |
+| BUG-002 | 一般 P2 | SLAM 权限入口 | viewer 在 SLAM 工作台仍可见并可点开始任务、保存修补地图、画笔、跟随、断开连接 | T02-05 |
+| BUG-006 | 一般 P2 | SLAM 建图 | 开始/停止建图仅切本地布尔值，停止后 `/map` 仍持续更新 | T03-08 |
+| BUG-009 | 一般 P2 | 连接配置弹窗 | 预填 IP 显示 `localhost`，用户改 IP/端口后被 `VITE_ROSBRIDGE_URL` 覆盖忽略 | T03-14B |
+| BUG-012 | 一般 P2 | 告警规则抽屉 | 首次点击「取消」不关闭（等 4.5s 仍开），第二次才关闭 | T07-08 |
+| BUG-015 | 一般 P2 | 移动端导航 | 375px 布局缺退出登录/用户管理入口，admin/operator 无历史回放入口 | T10-03 |
+| BUG-016 | 一般 P2 | 移动端布局 | 告警表格固定右列溢出到底部急停栏与 Tabbar 并拦截点击 | T10-04 |
+| BUG-003 | 轻微 P3 | 用户管理 | 角色修改失败时拦截器与视图层各弹一条相同 Toast | T02-10 |
+| BUG-008 | 轻微 P3 | BottomBar | 状态栏 WebSocket 地址硬编码为字面量 `'ws://ok'` | T03-17 |
+| BUG-011 | 轻微 P3 | 告警通知 | 新告警 `ElNotification` 短暂遮挡横幅声音开关/查看告警按钮 | T07-10 |
+
+**接手优先建议**：先集中修 P0/P1 安全与数据链路（BUG-005 把一切运动控制收口至后端 RBAC、禁止浏览器直连生产 rosbridge 发布控制话题；BUG-004 给 `/api/map/save_edited` 加角色校验；BUG-001 改用 sessionStorage/内存令牌；BUG-010 初始化时从 `/api/control/state` 恢复 `estopActive`；BUG-013 修正 `log.ts` 取反过滤；BUG-014 补 `/history-photos` 代理；BUG-007 接官方保存服务）。
+
+### 12.3 测试期操作、环境复原与踩坑
+
+- **复原断言全部 PASS**（`test-results/browser-test/logs/restoration-check.json`）：VM 10/10 进程运行、`zeroMockBackend=true`、`bridgeConnected=true`、`estopActive=false`、任务 `completed`、出厂 3 模板 / 6 规则 / 3 用户与基线一致；本机 3001/9090 无 Mock 监听；BUG-004 生成的测试地图快照已精确删除，本轮无新增 `map_edited_*`。
+- **VM 开机恢复**：会话网络中断期间 VM 收到正常关机（`vmware.log` `cleanShutdown=TRUE`），用官方 `vmrun start "D:/Ubuntu/Ubuntu_18.04.vmx" nogui` 开机（未改 `.vmx`），再 `~/ugv_sim_pkg/sim_bringup.sh start` 拉起 10 进程；持久化电量只剩 10.7%，用真实 `/vehicle/charge_cmd` 补至约 86% 后测试。
+- **rosbridge 断连测试要点**：`~/ugv_sim/pids/rosbridge.pid` 存的是 `ros2 launch` 父进程 PID，直接杀父进程会留下孤儿 `rosbridge_websocket` 继续占 9090；必须先 `pgrep -P $LP -f rosbridge_websocket` 杀子进程，再杀旧父进程并 `sim_bringup.sh start` 恢复（T09-04 实测前端离线/重连横幅/离线告警与免刷新自愈全通过）。
+- **`pw-browser` 环境与窗口遮挡**：`USERPROFILE` 覆盖会导致 Chrome channel 解析挂起，守护进程只重定向 `TEMP/TMP` 到工作区；可见 Chrome 失焦被遮挡时 Element Plus 折叠/popper/模态框动画滞留、首击被吞，`page.bringToFront()` 后全部恢复，属测试环境效应而非产品缺陷（详见报告第 5 节）。
+
+### 12.4 远程推送与忽略管理
+
+- 已创建并推送 GitHub 公开仓库 `https://github.com/gyhgyhgyhgyh92/ugv-monitor-control-frontend`，`main` 与本地 HEAD `42e825a` 一致（含 `docs/测试问题报告.md` 与忽略整理提交），远程 338 个文件与本地逐条一致，敏感/忽略文件泄漏 0。
+- `.gitignore` 新增：`mock-server/media/hls/`（91MB 可再生 HLS 分片，252 个已跟踪文件经 `git rm --cached` 移出索引、本地保留，`scripts/generate-hls.mjs` 按需再生）、`.env.*.local`、`.DS_Store`、`Thumbs.db`。
+- **GitHub 推送通道踩坑**：系统 hosts 把 `github.com`/`api.github.com` 指向 `127.0.0.1`，由 `Steam++.Accelerator` 在 443 端口代理，连接不稳定（超时/502）。工作区临时脚本 `test-results/browser-test/direct-proxy.mjs` 用公共 DNS（223.5.5.5 / 119.29.29.29）解析真实 IP 并提供 HTTP CONNECT 隧道，执行 `git -c http.proxy=http://127.0.0.1:18443 push` 即可稳定推送；未修改系统 hosts，代理用后已停止。
