@@ -105,7 +105,7 @@ VITE_API_BASE_URL=
 - **零 Mock 行为约定**：历史轨迹/传感器、告警与操作日志全部由 VM 后端实时采集落库（数据库首次初始化只有 3 个账号、6 条默认阈值规则、3 个出厂模板，历史/告警/日志严格 0 预填）；前视摄像头接真实 Gazebo 物理相机 MJPEG（`http://192.168.88.128:8080/stream?topic=/camera/image_raw`），后/左/右三路如实提示「物理相机未接入」；告警页的「场景注入」按钮替换为「真实工况测试」按钮（调 `POST /api/control/test-condition` 只下发控制指令，由规则引擎按真实遥测触发告警）；历史回放页展示任务过程真实相机抓拍照片或如实提示无抓拍（`/history-photos` 已在 Vite 代理中同步转发）。
 - **相机帧率如实说明**：目标分辨率 640×360 已保持，但 VM 未启用硬件 3D 加速（VMware 3D 曾导致桌面死机），CPU `llvmpipe` 软渲染下前视相机实测平均约 **3.0 Hz**（SDF `update_rate` 为 10，激光实测约 9.9 Hz），未虚标帧率。
 - **本机开发态连接 VM（可选）**：`external` 模式下运行 `npm run dev` 会**自动跳过本机 Mock 与本地 HLS 预生成**，只启动 Vite，并把 `/api`（含 WS）与 `/history-photos` 默认代理到 `VITE_ROSBRIDGE_URL` 所在 VM 的 `3001`（也可设 `VITE_DEV_PROXY_TARGET=http://192.168.88.128:3001` 显式覆盖）；`npm run preview` 同样带有代理。也可直接用 VM 托管地址 `http://192.168.88.128:3001`。
-- **Windows 时钟对时说明**：实测 VM NTP 时钟与公网一致，偏差源是 Windows 宿主机未同步（Local CMOS 时钟比 UTC 快约 8.8s）。校准 Windows 需管理员权限：在**管理员 PowerShell** 执行以下 3 行后可用 `w32tm /stripchart /computer:time.windows.com /samples:3 /dataonly` 复核：
+- **Windows 时钟对时说明（已于 2026-12-29 校准完成）**：实测 VM NTP 时钟与公网一致，此前偏差源是 Windows 宿主机未同步（Local CMOS 时钟比 UTC 快约 8.8s）。现已在管理员 PowerShell 中完成校准并实测验证：`W32Time` 服务 `Running`（启动类型 `Automatic`）、时间源 `ntp.aliyun.com`、Stratum 3、`Leap=0`（已同步），与 `time.windows.com` 的 `stripchart` 偏差在 **±5ms 内**，与 VM 的毫秒级时钟差约 **0.18–0.21s**（含 SSH 采样进程启动开销，远小于 0.5s）。校准所用命令如下（供换机复现）：
   ```powershell
   Set-Service W32Time -StartupType Automatic; Start-Service W32Time
   w32tm /config /manualpeerlist:"ntp.aliyun.com,0x8 time.windows.com,0x8" /syncfromflags:manual /update

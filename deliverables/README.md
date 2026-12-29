@@ -7,7 +7,7 @@
 
 ---
 
-## 一、提交前需本人确认的人工事项（其余均已完成并落盘）
+## 一、提交前仍需本人完成的两项动作（第 1–2 条）与已闭环收尾记录（第 3–4 条）
 
 1. **填写个人信息（按你的选择全部用下划线留空）**：
    - 打开 `课程设计报告-无人车实时监控与任务控制前端系统.docx`：在封面填写姓名/学号/专业班级/指导教师，在目录前的「4 人小组分工表」填入 4 位成员姓名与学号（分工内容已按 4 个模块写好）。
@@ -16,9 +16,8 @@
 2. **若老师严格只收 `.fig` 后缀的原型文件**（可选，视老师口径而定）：
    - 按 `prototype/figma-plugin/README-如何生成原生fig.md` 中的 4 步（Figma 内 `Plugins → Development → Import plugin from manifest…` 选 `manifest.json` → 运行插件生成 13 个原生 Frame 与跳转连线 → `File → Save local copy…` 导出 `.fig`），30 秒即可得到 Figma 原生可编辑 `.fig` 文件。
    - 若不要求 `.fig` 后缀，`prototype/原型设计.drawio`、`prototype/index.html`（可点击跳转）、`prototype/svg/*.svg`（13 张矢量图，可直接拖入 Figma 变分层可编辑图形）与 `原型设计图集.docx/.pdf` 已可直接提交。
-3. **Windows 宿主机时钟校准到公网 NTP（需 Windows 管理员权限）**：
-   - 实测 VM 时钟与公网 NTP 正常一致，偏差源是 **Windows 宿主机未同步**（源为 `Local CMOS Clock`、比 UTC 快约 8.8s）。自动化进程尝试配置 `W32Time` 被系统拒绝（`0x80070005 拒绝访问`），因此未代为修改你的系统时钟；跨机验收统一采用 ID 差集，不受影响。
-   - 如需校准本机时钟，请右键「以管理员身份运行」PowerShell 执行以下 3 行，随后用 `w32tm /stripchart /computer:time.windows.com /samples:3 /dataonly` 复核：
+3. **Windows 宿主机时钟已校准完成（本项已闭环，无需再执行）**：
+   - 此前 Windows 宿主机因未同步（源为 `Local CMOS Clock`、比 UTC 快约 8.8s）与 VM 存在时钟差；普通权限窗口执行 `w32tm` 会返回 `0x80070005 拒绝访问`。现已由你在管理员权限下通过脚本完成校准并实测通过：`W32Time` 服务 `Running`（启动类型 `Automatic`）、时间源为 `ntp.aliyun.com`、Stratum 3、`Leap=0`，与 `time.windows.com` 偏差在 **±5ms 内**，与 VM 的毫秒级实测时差约 **0.18–0.21s**（远小于 0.5s）。执行日志留存于 `test-results/w32time-sync-result.log`（不进 Git）。校准所用 3 行命令存档如下：
      ```powershell
      Set-Service W32Time -StartupType Automatic; Start-Service W32Time
      w32tm /config /manualpeerlist:"ntp.aliyun.com,0x8 time.windows.com,0x8" /syncfromflags:manual /update
@@ -43,7 +42,7 @@
 
 | 任务书要求 | 交付文件 | 内容与实测指标 |
 |---|---|---|
-| 课程设计报告（≥3000 字） | `课程设计报告-无人车实时监控与任务控制前端系统.docx`（附同名 `.pdf`） | 共 **28 页**，正文段落汉字 **15,218**（不含标题与表格，远超 3000 字要求）；封面（信息下划线留空/32 学时）、摘要与关键词、1 需求分析、2 系统设计、3 实现过程、4 测试报告、5 总结与展望、参考文献齐全，外加 4 人分工表；已按 2026-12-29 修复后最新状态重写 3.8.6（`/api/rosbridge` 网关 RBAC 与建图/地图假状态治理难点）、4.3（20/20 零 Mock 表含 9090 回环检查）、4.7/4.8（36/36 E2E、16 缺陷闭环与网关竞态根因）并内嵌修复后 SLAM 工作台实拍图 |
+| 课程设计报告（≥3000 字） | `课程设计报告-无人车实时监控与任务控制前端系统.docx`（附同名 `.pdf`） | 共 **29 页**，正文段落汉字 **15,258**（不含标题与表格，远超 3000 字要求）；封面（信息下划线留空/32 学时）、摘要与关键词、1 需求分析、2 系统设计、3 实现过程、4 测试报告、5 总结与展望、参考文献齐全，外加 4 人分工表；已按 2026-12-29 修复后最新状态重写 3.8.6（`/api/rosbridge` 网关 RBAC 与建图/地图假状态治理难点）、4.3（20/20 零 Mock 表含 9090 回环检查）、4.7/4.8（36/36 E2E、16 缺陷闭环与网关竞态根因）并内嵌修复后 SLAM 工作台实拍图 |
 | 原型设计图（Axure/Figma） | `原型设计图集.docx/.pdf` + `prototype/`（Figma 插件包、`原型设计.drawio`、`index.html`、`svg/` 13 张） | 13 个画板（10 个桌面 1440×810 + 3 个移动端 375×812），含页面布局、组件交互说明与点击跳转连线；Figma 插件可生成原生可编辑 Frame 与 Prototype Reactions 并另存 `.fig` |
 | 接口文档 | `接口文档.docx`（附 `.pdf`）与源 `docs/API.md` | 以 VM `server/` 零 Mock 正式接口为主体逐接口给出地址、方法、参数、返回值与示例（共 22 页 PDF）；已补齐 `/api/rosbridge` 网关与 ACL 表、`/api/maps*` 磁盘地图库、`/api/slam/mapping` 建图状态、`/api/map/annotations` 图层标注及 `/api/follow/*` 权限收紧说明；Mock 专属路由与字段差异单列附录 A；配 `tests/unit/apiDocCoverage.test.ts` 自动断言代码路由被文档全覆盖 |
 | 操作手册 | `操作手册.docx`（附 `.pdf`）与源 `docs/USER_MANUAL.md` | 分步操作截图说明（共 16 页 PDF）、3 个出厂模板最新实测耗时表、6 类工况触发与自恢复时间表、18 条 FAQ、5 分钟演示提纲；已同步修复后真实操作口径（未勾选记住登录会话保持、viewer 按钮裁剪与只读提示、暂停/继续建图与磁盘地图库/快照预览、标注保存与初始定位说明、连接弹窗网关地址、移动端菜单抽屉与历史 Tab） |
@@ -75,7 +74,7 @@
 | 功能完整性（30 分） | 监控、手动控制、急停、A* 规划、AI 任务、3 模板、跟随、告警、历史回放、导出、三角色 RBAC 全部实现并在 VM 零 Mock 环境实测；3 个出厂模板逐个独立下发 **3/3 `completed`**（终点对 Gazebo 真值误差 1.3–2.1 cm），模板 1 加固不重启连续 3 次换起点/航向全 `completed`；16 项复测缺陷全部闭环 | `docs/REQUIREMENTS_CHECKLIST.md`（114 项）、`test-results/zero-mock-vm-report.json`（20/20 PASS）、`test-results/bugfix-verification/browser-16-retest.json`（32/32 PASS）、`test-results/template-verification-report.json`、`test-results/template-robustness-report.json` |
 | 技术应用（25 分） | Vue3 `<script setup>` + TS、动态 `addRoute` 路由守卫、Pinia 分域、REST + `/api/rosbridge` 鉴权 WS 网关 + `/api/ws` 业务推送多通道分工、高德在线瓦片/离线 Leaflet、ECharts 5、Canvas 点云与摇杆、目录规范 | `src/`、`README.md`、`docs/API.md` |
 | 性能与稳定性（15 分） | 200ms 渲染节流、激光/状态降频聚合、`el-table-v2` 虚拟滚动、点云 Canvas 绘制、`exceljs/jszip` 动态 `import`（`PerceptionView` 入口 chunk 从 1055.43 kB 降至约 18.20 kB，降幅 **-98.3%**）；rosbridge 指数退避重连、上帧有效值兜底、commandId 幂等、网关慢上游秒断竞态防护 | `docs/REQUIREMENTS_CHECKLIST.md`、Vitest 单测 |
-| 文档质量（15 分） | 报告正文 1.52 万汉字 28 页、原型图集 + 4 种原型格式、接口文档路由覆盖单测防漂移、操作手册 18 条 FAQ | `deliverables/` 各文档 |
+| 文档质量（15 分） | 报告正文 1.53 万汉字 29 页、原型图集 + 4 种原型格式、接口文档路由覆盖单测防漂移、操作手册 18 条 FAQ | `deliverables/` 各文档 |
 | 答辩展示（10 分） | 276.51s（4.6 分钟）高清带中文语音旁白与字幕演示视频（修复前录制）、17 页逻辑递进 PPT（已按最新修复口径更新） | `无人车系统运行演示.mp4`、`答辩PPT-*.pptx` |
 | 创新点（可选 5 分） | 零 Mock 真实性工程（真实进程 `SIGSTOP/SIGCONT` 断流、相机 JPEG 落盘时间戳稳定对齐、官方 `slam_toolbox` 保存 + 磁盘地图库与 `Int8Array` 未知像素保护、物理库仑/热惯性模型）；定位避障根因治理（SDF 轮轴反相诊断、GNSS 杆臂 + IMU 航向融合、绕行承诺锁、A* 世界系逆映射 + 0.45m 膨胀 + 视线拉绳）；`/api/rosbridge` 帧级 ACL 网关收口全部浏览器 ROS 写操作；多端 375/768/1920 适配 | 报告第 3、4、5 章与 PPT 第 6、12、14–15 页 |
 
@@ -96,10 +95,10 @@
 
 1. **文档与 PPT 离线校验**：
    - 本轮重新生成的 3 份 `.docx`（报告、接口文档、操作手册）与 `.pptx` 均通过官方 OOXML XSD 离线 schema 校验（`scripts/deliverables/validate_offline.py`，`no_network=True` 纯本地解析，全部 **PASS**）。
-   - 因沙箱拦截 COM 与运行时编译，**未使用 Word/PowerPoint COM 自动化**：PDF 为同一内容源经 Chromium 打印生成（非 Word 另存 PDF），已用 PyMuPDF 核对页数（报告 28 页、接口文档 22 页、操作手册 16 页）、抽检新增页面渲染图并全文扫描确认 0 未插值 `${}` 占位符残留；PPT 视觉检查采用 Pillow 真实微软雅黑字宽渲染（2000×1125）+ 自动几何检查（17 页 **0 文字溢出 / 0 重叠 / 0 越界**，报告 `test-results/pptx-qa-fixed`）并目检关键页。建议你打开 PowerPoint 时顺手看一眼第 1 页填写个人信息后的效果。
+   - 因沙箱拦截 COM 与运行时编译，**未使用 Word/PowerPoint COM 自动化**：PDF 为同一内容源经 Chromium 打印生成（非 Word 另存 PDF），已用 PyMuPDF 核对页数（报告 29 页、接口文档 22 页、操作手册 16 页）、抽检新增页面渲染图并全文扫描确认 0 未插值 `${}` 占位符残留；PPT 视觉检查采用 Pillow 真实微软雅黑字宽渲染（2000×1125）+ 自动几何检查（17 页 **0 文字溢出 / 0 重叠 / 0 越界**，报告 `test-results/pptx-qa-fixed`）并目检关键页。建议你打开 PowerPoint 时顺手看一眼第 1 页填写个人信息后的效果。
 2. **Figma 插件验证边界**：插件 `code.js` 已在 Node `vm` 中用模拟 Figma API 实测通过（13 个顶层 Frame、101 条合法 Prototype Reactions、缺失中文字体回退路径均通过），但**尚未在真实 Figma 客户端里运行过**。因此若老师必须要 `.fig` 文件，请按第一节第 2 条在 Figma 里跑一次插件导出（若遇字体或权限限制，`README-如何生成原生fig.md` 内附免插件的 SVG 导入与 draw.io 替代路径）。
 3. **视频质量验证口径**：已通过 `ffprobe` 核验编码/分辨率/帧率/时长/双音轨参数、`volumedetect` 核验非静音（全片平均 `-20.5 dB`，六个章节段平均 `-19.2 ~ -20.8 dB`，35 句旁白全部 edge-tts 合成成功、0 静音降级）、对全部 **59 条字幕 cue** 的中点抽帧做了文字笔画亮度像素级核验（59/59 全部在计划时间窗内真实上屏）、每 8 秒全片抽帧接触图与 14 个关键动作原分辨率抽帧目检。**未做人工完整听片试听**；且本片为 **2026-12-29 修复前 UI 录制**（本轮按约定不重录），答辩若老师对照当前系统操作，可说明 SLAM 建图、地图库与连接配置在修复后已升级为真实落盘与鉴权网关。若需重录，`scripts/demo-video/` 的 ROS 辅助连接已适配网关鉴权（`record.mjs` 页面操作脚本未在本轮重新验证，重录前建议先 `--dry-run`）。
-4. **物理、SLAM 与时钟已知边界（系统界面均如实提示）**：前视物理相机在 VM 软渲染下约 3.0 Hz；后/左/右三路未配置物理相机（界面显示「未接入」而非假画面）；`loc_lost` 使用遥测定位丢失标志法；SLAM `map` 在剧烈旋转后存在扫描匹配偏移（任务控制已使用世界系融合位姿规避）。SLAM「暂停建图」走官方 `pause_new_measurements`（停止新激光入图），但官方 `/map` 仍按 2s 周期重发同一快照，前端暂停期冻结画布显示；磁盘地图「加载」为快照预览（不切换车端 SLAM、不中断建图，左下角可一键返回实时地图），地图命名限 ASCII 字母/数字开头加 `_`/`-` 以兼容官方 `map_saver` 文件名规则。跨机时钟方面已更正早期方向错误：**VM NTP 正常，Windows 宿主机 Local CMOS 时钟比公网 UTC 快约 8.8s**（校准需管理员权限，见第一节第 3 条），跨机验收统一用 ID 差集判定。
+4. **物理、SLAM 与时钟已知边界（系统界面均如实提示）**：前视物理相机在 VM 软渲染下约 3.0 Hz；后/左/右三路未配置物理相机（界面显示「未接入」而非假画面）；`loc_lost` 使用遥测定位丢失标志法；SLAM `map` 在剧烈旋转后存在扫描匹配偏移（任务控制已使用世界系融合位姿规避）。SLAM「暂停建图」走官方 `pause_new_measurements`（停止新激光入图），但官方 `/map` 仍按 2s 周期重发同一快照，前端暂停期冻结画布显示；磁盘地图「加载」为快照预览（不切换车端 SLAM、不中断建图，左下角可一键返回实时地图），地图命名限 ASCII 字母/数字开头加 `_`/`-` 以兼容官方 `map_saver` 文件名规则。跨机时钟方面已更正早期方向错误：**VM NTP 正常，Windows 宿主机 Local CMOS 时钟比公网 UTC 快约 8.8s**（已于收尾完成管理员校准，源 `ntp.aliyun.com`，见第一节第 3 条），跨机验收统一用 ID 差集判定。
 
 ---
 
