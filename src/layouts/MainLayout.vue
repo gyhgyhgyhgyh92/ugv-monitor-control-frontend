@@ -181,6 +181,7 @@ import { useAlarmStore } from '@/pinia/alarm'
 import { useSensorStore } from '@/pinia/sensor'
 import { useHistoryStore } from '@/pinia/history'
 import { startRealtimeBus, useRealtimeBusStatus } from '@/utils/realtimeBus'
+import { startPcLocationHeartbeat } from '@/utils/pcLocation'
 import { ROLE_NAMES } from '@/utils/permission'
 import AlarmBanner from '@/components/common/AlarmBanner.vue'
 
@@ -276,6 +277,8 @@ async function handleMobileLogout() {
   await handleLogout()
 }
 
+let stopBridgeHeartbeat: (() => void) | undefined
+
 onMounted(() => {
   window.addEventListener('resize', onResize)
   if (!robotStore.status.connected) robotStore.connect()
@@ -284,11 +287,13 @@ onMounted(() => {
   sensorStore.start()
   historyStore.startRecording()
   startRealtimeBus()
+  stopBridgeHeartbeat = startPcLocationHeartbeat()
 })
 
 onUnmounted(() => {
   window.removeEventListener('resize', onResize)
   sensorStore.stop()
+  stopBridgeHeartbeat?.()
 })
 </script>
 

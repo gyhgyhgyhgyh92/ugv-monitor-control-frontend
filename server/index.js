@@ -986,10 +986,13 @@ export async function createRealServer(options = {}) {
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
 if (isMain) {
+  const bridge = process.platform === 'win32'
+    ? (await import('../scripts/local-location-bridge.mjs')).startLocationBridgeProcess()
+    : null
   const server = await createRealServer()
   await server.start()
   console.log(`[ugv-real-server] 真实后端已启动：http://${server.app ? '0.0.0.0' : ''}:${server.port()}，rosbridge=${server.rosClient ? '已配置' : ''}，DB 创建时间=${new Date(Number(server.dbCreatedAt)).toISOString()}`)
-  const shutdown = async () => { await server.stop(); process.exit(0) }
+  const shutdown = async () => { bridge?.stop(); await server.stop(); process.exit(0) }
   process.on('SIGINT', shutdown)
   process.on('SIGTERM', shutdown)
 }

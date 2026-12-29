@@ -80,7 +80,7 @@
           <el-radio-button value="geo">地理地图</el-radio-button>
           <el-radio-button value="slam">SLAM 工作台（主体原生）</el-radio-button>
         </el-radio-group>
-        <span class="map-mode-tip">{{ mapTab === 'geo' ? '支持高德在线 / Leaflet 本地离线底图与三色轨迹分段渲染' : '原生 OccupancyGrid、画笔修补与巡检编排画布' }}</span>
+        <span class="map-mode-tip" data-testid="map-mode-tip">{{ mapTab === 'geo' ? mapGeoTip : '原生 OccupancyGrid、画笔修补与巡检编排画布' }}</span>
       </div>
     </el-card>
 
@@ -106,7 +106,7 @@
           </div>
         </div>
         <div class="geo-map-wrap">
-          <VehicleGeoMap ref="geoMapRef" :markers="mapMarkers" :polylines="mapPolylines" height="420px" />
+          <VehicleGeoMap ref="geoMapRef" :markers="mapMarkers" :polylines="mapPolylines" height="420px" @provider-change="onGeoProviderChange" />
         </div>
       </el-card>
 
@@ -160,7 +160,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import VehicleGeoMap from '@/components/map/VehicleGeoMap.vue'
 import SlamWorkbench from '@/components/workbench/SlamWorkbench.vue'
@@ -173,7 +173,8 @@ import { useTaskChainStore } from '@/pinia/taskChain'
 import { sendControlCommand } from '@/api/control'
 import { listTaskTemplateAll } from '@/api/task/template'
 import type { TaskNode } from '@/types'
-import type { GeoMapMarker, GeoMapPolyline } from '@/types/map'
+import type { GeoMapMarker, GeoMapPolyline, LngLat } from '@/types/map'
+import { computeShiftForAnchor, isValidGps, locatePcPrecise, shiftPoint } from '@/utils/pcLocation'
 import { segmentTrackBySource, type TrackPoint, type TrackSource } from '@/utils/track'
 import { formatDuration } from '@/utils/time'
 
@@ -228,11 +229,31 @@ const canTaskControl = computed(() =>
   controlStore.canControl && !robotStore.safetyStopped && userStore.hasPerm('task:manage'),
 )
 
+const pcOriginWgs = ref<LngLat | null>(null)
+const pcCity = ref('')
+const pcAccuracy = ref<number | null>(null)
+const pcSource = ref('')
+// 锁定一次的显示层平移量：锚定时刻小车映射到本机精确/IP 位置，后续相对移动画在其周边
+const mapShift = ref<LngLat | null>(null)
+let geoProviderReady = false
+
+const mapGeoTip = computed(() => {
+  if (!mapShift.value) return '支持高德在线 / Leaflet 本地离线底图与三色轨迹分段渲染'
+  if (pcAccuracy.value != null && pcOriginWgs.value) {
+    const coord = `${pcOriginWgs.value.lng.toFixed(6)}, ${pcOriginWgs.value.lat.toFixed(6)}`
+    return `已按本机精确定位对齐（${coord}，${pcSource.value || 'WiFi'} 误差约 ±${Math.round(pcAccuracy.value)}m，仅显示层映射）`
+  }
+  return `已按本机 IP 位置${pcCity.value ? `（${pcCity.value}）` : ''}粗定位兜底（仅显示层平移，车端坐标不变）`
+})
+
+function applyShift(p: LngLat): LngLat {
+  return mapShift.value ? shiftPoint(p, mapShift.value) : p
+}
+
 const mapMarkers = computed<GeoMapMarker[]>(() => [
   {
     id: 'vehicle',
-    lng: robotStore.gps.longitude,
-    lat: robotStore.gps.latitude,
+    ...applyShift({ lng: robotStore.gps.longitude, lat: robotStore.gps.latitude }),
     heading: robotStore.headingDeg,
     label: '当前无人车',
     kind: 'vehicle',
@@ -244,11 +265,43 @@ const mapPolylines = computed<GeoMapPolyline[]>(() =>
     .filter((seg) => seg.points.length >= 2)
     .map((seg, i) => ({
       id: `seg_${i}`,
-      points: seg.points.map((p) => ({ lng: p.lng, lat: p.lat })),
+      points: seg.points.map((p) => applyShift({ lng: p.lng, lat: p.lat })),
       color: seg.color,
       strokeWeight: 4,
     })),
 )
+
+function applyLocalOriginView() {
+  if (!pcOriginWgs.value || !geoProviderReady) return
+  geoMapRef.value?.flyTo(pcOriginWgs.value, pcAccuracy.value != null ? 17 : 16)
+}
+
+function tryLockLocalOrigin() {
+  if (mapShift.value || !pcOriginWgs.value) return
+  const raw = { lng: robotStore.gps.longitude, lat: robotStore.gps.latitude }
+  if (!isValidGps(raw.lng, raw.lat)) return
+  mapShift.value = computeShiftForAnchor(raw, pcOriginWgs.value)
+  nextTick(() => applyLocalOriginView())
+}
+
+function onGeoProviderChange() {
+  geoProviderReady = true
+  applyLocalOriginView()
+}
+
+watch([pcOriginWgs, () => [robotStore.gps.longitude, robotStore.gps.latitude]], () => {
+  tryLockLocalOrigin()
+})
+
+async function loadLocalOrigin() {
+  const res = await locatePcPrecise()
+  if (!res) return
+  pcCity.value = res.city
+  pcAccuracy.value = res.accuracy
+  pcSource.value = res.source
+  pcOriginWgs.value = res.originWgs
+  tryLockLocalOrigin()
+}
 
 const trackStatusText = computed(() =>
   liveTrackMode.value
@@ -374,6 +427,7 @@ async function onQuickDispatch() {
 onMounted(() => {
   void loadRecentTrack()
   void loadQuickTemplates()
+  void loadLocalOrigin()
   trackTimer = setInterval(() => {
     if (liveTrackMode.value) appendLivePoint()
   }, 2000)

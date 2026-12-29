@@ -1118,10 +1118,14 @@ function fitMapInView() {
 
   cellSize.value = cs
   mapStore.zoom = 1
-  mapStore.offset = {
-    x: Math.max(0, (cw - map.width * cs) / 2),
-    y: Math.max(0, (ch - map.height * cs) / 2),
-  }
+  // 以小车当前所在栅格位置作为视野中心（offset 同步驱动绘制与点击反算，不会错位）
+  const robotCell = rosToCell(robotStore.status.x, robotStore.status.y)
+  mapStore.offset = robotCell
+    ? { x: cw / 2 - robotCell.x * cs, y: ch / 2 - robotCell.y * cs }
+    : {
+        x: Math.max(0, (cw - map.width * cs) / 2),
+        y: Math.max(0, (ch - map.height * cs) / 2),
+      }
 
   mapImageDirty.value = true
 }

@@ -1112,12 +1112,16 @@ export async function createMockServer(options = {}) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  const bridge = process.platform === 'win32'
+    ? (await import('../scripts/local-location-bridge.mjs')).startLocationBridgeProcess()
+    : null
   const server = await createMockServer()
   await server.start()
   const st = server.getState()
   console.log(`[Mock] HTTP 服务已启动: http://localhost:${st.httpPort} (含 /api/ws 与 /api/rosbridge, HLS /hls)`)
   console.log(`[Mock] Rosbridge WS 已启动: ws://localhost:${st.rosbridgePort}`)
   const shutdown = async () => {
+    bridge?.stop()
     await server.stop()
     process.exit(0)
   }

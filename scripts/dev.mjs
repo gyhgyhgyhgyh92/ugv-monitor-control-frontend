@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadEnv } from 'vite'
+import { startLocationBridgeProcess } from './local-location-bridge.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const rootDir = path.resolve(__dirname, '..')
@@ -24,6 +25,7 @@ if (!isExternal) {
 }
 
 const children = []
+const locationBridge = startLocationBridgeProcess()
 function runChild(label, command, args) {
   const child = spawn(command, args, {
     cwd: rootDir,
@@ -43,6 +45,7 @@ let shuttingDown = false
 function shutdown(code = 0) {
   if (shuttingDown) return
   shuttingDown = true
+  locationBridge.stop()
   for (const child of children) {
     if (!child.killed && child.pid) {
       try {
