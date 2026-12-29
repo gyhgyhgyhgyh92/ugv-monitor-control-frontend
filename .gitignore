@@ -1,11 +1,17 @@
 node_modules/
+# 本地密钥与高德 Key 等个人配置，绝不入版本库
 .env.local
+.env.*.local
 mock-server/data/
 mock-server/media/rtmp-relay/
+# 多码率 HLS 分片由 scripts/generate-hls.mjs 按需生成（约 91MB），不入版本库
+mock-server/media/hls/
 test-results/
 playwright-report/
 *.log
 __pycache__/
 *.pyc
+.DS_Store
+Thumbs.db
 # 演示视频体积较大，保留在本地交付目录磁盘文件，不纳入 Git 版本库
 deliverables/*.mp4
