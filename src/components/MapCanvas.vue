@@ -29,23 +29,31 @@
         | {{ mapStore.currentMap.resolution.toFixed(2) }}m/cell
       </span>
     </div>
+    <div
+      v-if="mapStore.viewingSnapshot"
+      data-testid="snapshot-banner"
+      style="position:absolute;left:12px;bottom:12px;z-index:40;display:flex;align-items:center;gap:8px;background:rgba(254,243,199,0.98);border:1px solid #f59e0b;color:#92400e;padding:4px 10px;border-radius:4px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,0.15);"
+    >
+      <span>历史快照预览（SLAM 未中断）</span>
+      <el-button size="small" data-testid="return-live-map-btn" @click="mapStore.returnToLiveMap()">返回实时地图</el-button>
+    </div>
     <div class="obstacle-count-badge" data-testid="obstacle-count" style="position:absolute;right:12px;top:56px;z-index:5;background:rgba(255,255,255,0.92);padding:4px 10px;border-radius:4px;font-size:12px;color:#1e293b;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,0.12);">
       障碍物标注: {{ obstacleClusters.length }} 处 · 点云 {{ mapStore.pointCloud2DCount }} 点（上限 {{ mapStore.pointMaxPoints }}）
     </div>
 
-    <!-- ===== 地图编辑器浮动工具条 ===== -->
-    <div v-if="robotStore.status.connected" class="editor-toolbar">
-      <div class="et-title">地图编辑</div>
+    <!-- ===== 图层标注浮动工具条（标注仅作图层显示与存档，不约束车端运动） ===== -->
+    <div v-if="robotStore.status.connected" class="editor-toolbar" title="标注仅作图层显示与存档，不直接约束车端运动">
+      <div class="et-title">图层标注</div>
       <div class="et-group">
-        <button class="et-btn" :class="{ active: mapStore.editorMode === 'wall-polygon' }" @click="setMode('wall-polygon')">禁行区·多边形</button>
-        <button class="et-btn" :class="{ active: mapStore.editorMode === 'path' }" @click="setMode('path')">轨迹</button>
-        <button class="et-btn" :class="{ active: mapStore.editorMode === 'poi' }" @click="setMode('poi')">POI</button>
+        <button v-if="userStore.hasPerm('control:manual')" class="et-btn" :class="{ active: mapStore.editorMode === 'wall-polygon' }" @click="setMode('wall-polygon')">禁行区·多边形</button>
+        <button v-if="userStore.hasPerm('control:manual')" class="et-btn" :class="{ active: mapStore.editorMode === 'path' }" @click="setMode('path')">轨迹</button>
+        <button v-if="userStore.hasPerm('control:manual')" class="et-btn" :class="{ active: mapStore.editorMode === 'poi' }" @click="setMode('poi')">POI</button>
         <button class="et-btn" :class="{ active: mapStore.editorMode === 'none' }" @click="setMode('none')">浏览</button>
       </div>
-      <div class="et-actions">
+      <div v-if="userStore.hasPerm('control:manual')" class="et-actions">
         <button class="et-btn et-finish" @click="finishDraft">完成</button>
         <button class="et-btn et-clear" @click="clearAll">清空</button>
-        <button class="et-btn et-upload" @click="uploadEditor">保存并上传</button>
+        <button class="et-btn et-upload" data-testid="save-annotations-btn" :disabled="savingAnnotations" title="保存到服务器磁盘（仅图层标注，不约束车端运动）" @click="uploadEditor">{{ savingAnnotations ? '保存中…' : '保存标注' }}</button>
       </div>
       <div class="et-hint" v-if="mapStore.editorMode === 'wall-polygon' || mapStore.editorMode === 'path'">
         单击添加顶点，双击结束
@@ -65,6 +73,7 @@ import { useMapStore } from '@/pinia/map'
 import { clusterObstacles } from '@/utils/track'
 import { useRobotStore } from '@/pinia/robot'
 import { useNavigationStore } from '@/pinia/navigation'
+import { useUserStore } from '@/pinia/user'
 import { rosToCanvas, canvasToRos, yawToQuaternion } from '@/utils/coordinateConverter'
 import { rosApi } from '@/api/ros'
 import * as ROSLIB from 'roslib'
@@ -73,6 +82,9 @@ import type { EditorMode, MapInfo } from '@/types'
 const mapStore = useMapStore()
 const robotStore = useRobotStore()
 const navStore = useNavigationStore()
+const userStore = useUserStore()
+const isMockMode = import.meta.env.VITE_DATA_MODE === 'mock'
+const savingAnnotations = ref(false)
 
 // 将十六进制/CSS 颜色转为带透明度的 rgba，使雷达/路径随主题主色变化
 function hexToRgba(color: string, alpha: number): string {
@@ -219,7 +231,7 @@ function isFreeSpace(x: number, y: number): boolean {
   const rosRow = Math.floor((y - m.origin.y) / m.resolution)
   if (col < 0 || col >= m.width || rosRow < 0 || rosRow >= m.height) return false
   const idx = rosRow * buf.width + col
-  if (idx < buf.data.length && buf.data[idx] >= 50) return false
+  if (idx < buf.data.length && (buf.data[idx] < 0 || buf.data[idx] >= 50)) return false
   return true
 }
 
@@ -799,14 +811,19 @@ function clearAll() {
   requestRender()
 }
 
-function uploadEditor() {
+async function uploadEditor() {
+  if (savingAnnotations.value) return
+  savingAnnotations.value = true
   try {
-    const payload = mapStore.publishMapEditor()
-    ElMessage.success(`已上传：${payload.virtual_walls.length} 禁行区 / ${payload.custom_paths.length} 轨迹 / ${payload.pois.length} POI`)
-    navStore.addLog?.('✅ 地图编辑上传 /map_editor/update')
-  } catch (e) {
-    console.error('[MapCanvas] publishMapEditor error:', e)
-    ElMessage.error('上传失败，请确认 ROS Bridge 已连接')
+    const payload = await mapStore.publishMapEditor()
+    ElMessage.success(`标注已保存到服务器：${payload.virtual_walls.length} 禁行区 / ${payload.custom_paths.length} 轨迹 / ${payload.pois.length} POI（仅图层标注，不约束车端运动）`)
+    navStore.addLog?.('✅ 图层标注已保存到后端磁盘文件')
+  } catch (e: any) {
+    console.error('[MapCanvas] 保存图层标注失败:', e)
+    navStore.addLog?.('❌ 图层标注保存失败')
+    if (!e?.__notified) ElMessage.error('标注保存失败：' + (e?.message || '请检查权限与后端连接状态'))
+  } finally {
+    savingAnnotations.value = false
   }
 }
 
@@ -821,7 +838,7 @@ function onPointerDown(e: MouseEvent) {
   pointerDownPos = { x: e.clientX, y: e.clientY }
 
   // 地图手绘编辑优先级最高：左键拖拽即在栅格上涂抹（铅笔/橡皮）
-  if (e.button === 0 && mapStore.mapEditTool !== 'none' && mapStore.mapBuffer.width > 0) {
+  if (e.button === 0 && userStore.hasPerm('control:manual') && mapStore.mapEditTool !== 'none' && mapStore.mapBuffer.width > 0) {
     mapStore.beginMapStroke()
     paintAtEvent(e)
     requestRender()
@@ -1006,19 +1023,26 @@ function finalizeEdit(x: number, y: number, yaw: number) {
   const q = yawToQuaternion(yaw)
 
   if (navStore.isInitialPoseMode) {
-    publishInitialPose(x, y, q)
-    navStore.addLog(`✅ 初始定位已发送 → (${x.toFixed(3)}, ${y.toFixed(3)}), yaw=${yaw.toFixed(3)}`)
+    if (!userStore.hasPerm('control:manual') || !isMockMode) {
+      navStore.addLog('当前持续建图模式未启用 AMCL 重定位，未发送初始定位')
+      navStore.exitInitialPoseMode()
+      return
+    }
+    const sent = publishInitialPose(x, y, q)
+    if (sent) navStore.addLog(`✅ 初始定位已发送 → (${x.toFixed(3)}, ${y.toFixed(3)}), yaw=${yaw.toFixed(3)}`)
+    else navStore.addLog('❌ 初始定位发送失败（ROS 未连接）')
     navStore.exitInitialPoseMode()
     return
   }
 
   if (navStore.currentStatus === 'ADDING') {
+    if (!userStore.hasPerm('task:manage')) return
     if (pointInWall(x, y)) {
-      ElMessage.warning('目标点位于禁行区内，请重新选择！')
+      ElMessage.warning('目标点位于标注区内，请重新选择！')
       return
     }
     if (!isFreeSpace(x, y)) {
-      ElMessage.warning('点击位置超出地图有效边界或位于障碍，请重新选择！')
+      ElMessage.warning('点击位置超出地图有效边界或位于障碍/未知区域，请重新选择！')
       return
     }
     navStore.waypointList.push({
@@ -1034,20 +1058,15 @@ function finalizeEdit(x: number, y: number, yaw: number) {
 }
 
 // ================================================================
-// 初始定位发布（通过 rosbridge 发布到 /initialpose）
+// 初始定位发布（仅离线 Mock 模式消费 /initialpose；正式持续建图模式不支持）
 // ================================================================
-function publishInitialPose(x: number, y: number, orientation: { z: number; w: number }) {
+function publishInitialPose(x: number, y: number, orientation: { z: number; w: number }): boolean {
+  if (!isMockMode || !userStore.hasPerm('control:manual')) return false
   try {
     const ros = (rosApi as any).ros
-    if (!ros) {
-      console.error('[MapCanvas] ❌ ROS 实例未初始化 (ros is null)，无法发送初始定位')
-      navStore.addLog('❌ ROS 实例未初始化，无法发送初始定位')
-      return
-    }
-    if (!ros.isConnected) {
-      console.error('[MapCanvas] ❌ ROS 未连接，无法发送初始定位')
+    if (!ros || !ros.isConnected) {
       navStore.addLog('❌ ROS 未连接，无法发送初始定位')
-      return
+      return false
     }
     const topic = new ROSLIB.Topic({
       ros,
@@ -1072,8 +1091,10 @@ function publishInitialPose(x: number, y: number, orientation: { z: number; w: n
       },
     }
     topic.publish(msg)
+    return true
   } catch (err) {
     console.error('[MapCanvas] publishInitialPose error:', err)
+    return false
   }
 }
 

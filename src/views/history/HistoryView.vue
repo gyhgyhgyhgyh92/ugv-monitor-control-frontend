@@ -286,7 +286,7 @@ async function onQuery() {
     setSamples(trajectoryPoints.value.map((p) => ({ lng: p.lng, lat: p.lat, ts: p.ts ?? 0, source: p.source })))
     if (isExternalMode) await historyStore.loadPhotos()
   } catch (e: any) {
-    ElMessage.error(e?.message || '历史数据查询失败')
+    if (!e?.__notified) ElMessage.error(e?.message || '历史数据查询失败')
   }
 }
 

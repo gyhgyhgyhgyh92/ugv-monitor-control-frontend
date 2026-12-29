@@ -143,7 +143,7 @@ const mapSubItems: { id: 'edit' | 'info' | 'connection'; label: string }[] = [
 ]
 
 const mappingSubItems: { id: 'settings' | 'manage' | 'control'; label: string }[] = [
-  { id: 'settings', label: '地图设置' },
+  { id: 'settings', label: '地图控制' },
   { id: 'manage', label: '地图管理' },
   { id: 'control', label: '实时控制' },
 ]

@@ -54,7 +54,7 @@
             </div>
             <div class="data-cell">
               <span class="data-label">建图</span>
-              <span class="data-value">{{ mapStore.mapping ? '运行中' : '停止' }}</span>
+              <span class="data-value">{{ mapStore.mapping ? '运行中' : '已暂停' }}</span>
             </div>
             <div class="data-cell">
               <span class="data-label">缩放</span>

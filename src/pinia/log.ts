@@ -55,10 +55,10 @@ export const useLogStore = defineStore('appLog', () => {
     try {
       const res: any = await request({ url: '/api/control/logs', method: 'get', silentError: true })
       const rows = res?.data || []
-      if (Array.isArray(rows) && rows.length) {
+      if (Array.isArray(rows)) {
         const mapped: OperationLogEntry[] = rows.map((r: any, i: number) => ({
           id: `srv_${r.id || i}_${r.timestamp || ''}`,
-          time: r.time ? formatDateTime(r.time) : formatDateTime(r.timestamp || Date.now()),
+          time: formatDateTime(r.timestamp || r.time || Date.now()),
           timestamp: Number(r.timestamp || Date.parse(r.time) || Date.now()),
           username: r.username || '系统',
           role: r.role || '',
@@ -68,8 +68,8 @@ export const useLogStore = defineStore('appLog', () => {
           result: r.result === 'failed' ? 'failed' : 'success',
           message: r.message || '',
         }))
-        const serverIds = new Set(mapped.map((m) => m.id))
-        entries.value = [...mapped.filter((m) => !serverIds.has(m.id)), ...entries.value.filter((e) => e.id.startsWith('log_'))].slice(0, 1500)
+        // 用服务端全集替换旧 srv_ 条目并保留本地 log_ 条目，重复同步幂等不翻倍
+        entries.value = [...mapped, ...entries.value.filter((e) => !e.id.startsWith('srv_'))].slice(0, 1500)
       }
     } catch {
       // 后端日志暂不可用时保留本地日志

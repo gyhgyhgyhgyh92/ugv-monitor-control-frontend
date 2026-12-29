@@ -75,7 +75,14 @@ export const useAlarmStore = defineStore('alarm', () => {
         // 桌面通知被策略拦截时降级页面通知
       }
     }
-    ElNotification({ title, message: body, type: 'error', duration: 4500 })
+    ElNotification({
+      title,
+      message: body,
+      type: 'error',
+      duration: 4500,
+      position: 'bottom-right',
+      offset: typeof window !== 'undefined' && window.innerWidth < 768 ? 135 : 24,
+    })
     return false
   }
 

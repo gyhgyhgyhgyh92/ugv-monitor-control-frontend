@@ -4,10 +4,8 @@ import { ElMessage } from 'element-plus'
 import { rosApi } from '@/api/ros'
 import type { FollowModeType, DetectionTarget, YoloDetectionsMsg, YoloBBox } from '@/types'
 
-// ===== ROS 话题名称常量 =====
+// ===== ROS 话题名称常量（ROI/锁定已收口后端 REST，仅订阅检测框话题） =====
 const TOPIC_YOLO_DETECTIONS = '/yolo_detections'
-const TOPIC_FOLLOW_ROI = '/follow/roi'
-const TOPIC_FOLLOW_LOCK = '/follow/lock'
 
 /**
  * 全局跟随模式状态（单例）
@@ -81,9 +79,9 @@ export function useFollowMode() {
         ElMessage.error(data.detail || '启动跟随失败')
         return false
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('[FollowMode] 启动跟随请求失败:', err)
-      ElMessage.error('无法连接后端服务，请确认 Flask 服务已启动 (端口 5000)')
+      ElMessage.error(err?.message || '启动跟随失败，请检查后端服务连接、权限或急停状态')
       return false
     } finally {
       followLoading.value = false
@@ -180,84 +178,90 @@ export function useFollowMode() {
   // ================================================================
   //  框选 ROI → 发送到后端
   // ================================================================
-  function sendRoi(roi: { xMin: number; yMin: number; xMax: number; yMax: number }) {
-    roiBox.value = roi
-    lockedTargetId.value = null
-    // 发布到 ROS 话题（像素坐标 + 图像尺寸）
-    rosApi.publishTopic(TOPIC_FOLLOW_ROI, 'sensor_msgs/msg/RegionOfInterest', {
-      x_offset: Math.round(roi.xMin),
-      y_offset: Math.round(roi.yMin),
-      width: Math.round(roi.xMax - roi.xMin),
-      height: Math.round(roi.yMax - roi.yMin),
-      do_rectify: false,
-    })
-    // 同时通过 REST API 发送（供非 ROS 后端消费）
-    request({
-      url: '/api/follow/roi',
-      method: 'post',
-      data: {
-        x_min: roi.xMin,
-        y_min: roi.yMin,
-        x_max: roi.xMax,
-        y_max: roi.yMax,
-        image_width: streamNaturalWidth.value,
-        image_height: streamNaturalHeight.value,
-      },
-      silentError: true,
-    }).catch(() => {})
-
-    ElMessage.success('目标区域已发送')
+  // 全部跟随写操作只走带 RBAC 鉴权的后端 REST，由后端统一发布 ROS 话题；失败回滚本地状态不假报成功
+  async function sendRoi(roi: { xMin: number; yMin: number; xMax: number; yMax: number }) {
+    const prevRoi = roiBox.value
+    const prevLock = lockedTargetId.value
+    try {
+      const res: any = await request({
+        url: '/api/follow/roi',
+        method: 'post',
+        data: {
+          x_min: roi.xMin,
+          y_min: roi.yMin,
+          x_max: roi.xMax,
+          y_max: roi.yMax,
+          image_width: streamNaturalWidth.value,
+          image_height: streamNaturalHeight.value,
+        },
+        silentError: true,
+      })
+      if (res?.ok === false) throw new Error(res?.detail || '框选区域下发失败')
+      roiBox.value = roi
+      lockedTargetId.value = null
+      ElMessage.success('目标区域已发送')
+    } catch (err: any) {
+      roiBox.value = prevRoi
+      lockedTargetId.value = prevLock
+      ElMessage.error(err?.message || '框选区域下发失败，请检查权限或急停状态')
+    }
   }
 
   // ================================================================
   //  锁定目标 → 发送到后端
   // ================================================================
-  function lockTarget(target: DetectionTarget) {
-    lockedTargetId.value = target.id
-    // 发布到 ROS 话题
-    rosApi.publishTopic(TOPIC_FOLLOW_LOCK, 'std_msgs/msg/Int32MultiArray', {
-      data: [target.classId, target.id, Math.round(target.bbox.x_min), Math.round(target.bbox.y_min), Math.round(target.bbox.x_max), Math.round(target.bbox.y_max)],
-    })
-    // 同时通过 REST API 发送
-    request({
-      url: '/api/follow/lock',
-      method: 'post',
-      data: {
-        target_id: target.id,
-        class_id: target.classId,
-        class_name: target.className,
-        bbox: target.bbox,
-        confidence: target.confidence,
-      },
-      silentError: true,
-    }).catch(() => {})
-
-    ElMessage.success(`已锁定目标: ${target.className} (${Math.round(target.confidence * 100)}%)`)
+  async function lockTarget(target: DetectionTarget) {
+    const prevLock = lockedTargetId.value
+    try {
+      const res: any = await request({
+        url: '/api/follow/lock',
+        method: 'post',
+        data: {
+          target_id: target.id,
+          class_id: target.classId,
+          class_name: target.className,
+          bbox: target.bbox,
+          confidence: target.confidence,
+        },
+        silentError: true,
+      })
+      if (res?.ok === false) throw new Error(res?.detail || '锁定目标失败')
+      lockedTargetId.value = target.id
+      ElMessage.success(`已锁定目标: ${target.className} (${Math.round(target.confidence * 100)}%)`)
+    } catch (err: any) {
+      lockedTargetId.value = prevLock
+      ElMessage.error(err?.message || '锁定目标失败，请检查权限或急停状态')
+    }
   }
 
   /** 解除锁定 */
-  function unlockTarget() {
-    lockedTargetId.value = null
-    rosApi.publishTopic(TOPIC_FOLLOW_LOCK, 'std_msgs/msg/Int32MultiArray', {
-      data: [-1, -1, 0, 0, 0, 0],
-    })
-    request({ url: '/api/follow/lock', method: 'post', data: { locked: false, target_id: -1 }, silentError: true }).catch(() => {})
-    ElMessage.info('目标锁定已解除')
+  async function unlockTarget() {
+    try {
+      const res: any = await request({ url: '/api/follow/lock', method: 'post', data: { locked: false, target_id: -1 }, silentError: true })
+      if (res?.ok === false) throw new Error(res?.detail || '解除锁定失败')
+      lockedTargetId.value = null
+      ElMessage.info('目标锁定已解除')
+    } catch (err: any) {
+      ElMessage.error(err?.message || '解除锁定失败')
+    }
   }
 
   // ================================================================
   //  切换跟随模式 → 发送到后端
   // ================================================================
   async function setFollowMode(mode: FollowModeType) {
-    followMode.value = mode
-    // 发送到 REST API
+    const prev = followMode.value
     try {
-      await request({ url: '/api/follow/config', method: 'post', data: { mode }, silentError: true })
-    } catch (err) {
-      console.warn('[FollowMode] 模式切换请求失败:', err)
+      const res: any = await request({ url: '/api/follow/config', method: 'post', data: { mode }, silentError: true })
+      if (res && res.code && Number(res.code) !== 200) throw new Error(res.msg || '模式切换失败')
+      if (res?.ok === false) throw new Error(res.detail || '模式下发失败')
+      followMode.value = mode
+      const label = { parallel: '平行跟随', trace: '尾随追踪', orbit: '环绕监视' }[mode]
+      ElMessage.info(`跟随模式: ${label}`)
+    } catch (err: any) {
+      followMode.value = prev
+      ElMessage.error(err?.message || '跟随模式切换失败，请检查权限与连接状态')
     }
-    const label = { parallel: '平行跟随', trace: '尾随追踪', orbit: '环绕监视' }[mode]
-    ElMessage.info(`跟随模式: ${label}`)
   }
 
   // ================================================================

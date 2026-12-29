@@ -1,9 +1,10 @@
 // Source: https://github.com/LeonDev1024/opentcs-plus-web (3eb5e75d9805b64e63dec9f056b99933bc66e1ab) — src/store/modules/user.ts | License: GPL-3.0 | 说明: 基于上游源码迁移并适配
-import { defineStore } from 'pinia'
+import { defineStore, getActivePinia } from 'pinia'
 import { computed, ref } from 'vue'
 import { getToken, removeToken, setToken } from '@/utils/auth'
 import { getInfo as getInfoApi, login as loginApi, logout as logoutApi } from '@/api/auth'
 import { getPermissionsByRole, hasPermission } from '@/utils/permission'
+import { rosApi } from '@/api/ros'
 
 export const useUserStore = defineStore('user', () => {
   const token = ref<string>(getToken())
@@ -14,6 +15,20 @@ export const useUserStore = defineStore('user', () => {
   const roles = ref<string[]>([])
   const permissions = ref<string[]>([])
   const isLoggedIn = computed(() => !!token.value)
+
+  // 切换账号或退出前断开旧 ROS/传感器连接，防止下一账号复用上一账号带旧 Token 的 WS 连接
+  async function cleanupConnections(): Promise<void> {
+    try { rosApi.disconnectRobot() } catch { /* ignore */ }
+    const p = getActivePinia()
+    try {
+      const [{ useSensorStore }, { useRobotStore }] = await Promise.all([
+        import('@/pinia/sensor'),
+        import('@/pinia/robot'),
+      ])
+      useSensorStore(p).stop()
+      useRobotStore(p).wsUrlOverride = ''
+    } catch { /* 测试或未挂载环境无相关 store 时忽略 */ }
+  }
 
   async function login(userInfo: { username: string; password: string; rememberMe?: boolean }): Promise<void> {
     const res: any = await loginApi({
@@ -27,7 +42,8 @@ export const useUserStore = defineStore('user', () => {
     if (!tokenVal) {
       throw new Error(res?.msg || '登录失败，未返回访问令牌')
     }
-    setToken(tokenVal)
+    await cleanupConnections()
+    setToken(tokenVal, userInfo.rememberMe !== false)
     token.value = tokenVal
     const ok = await getInfo()
     if (!ok) {
@@ -66,6 +82,7 @@ export const useUserStore = defineStore('user', () => {
     } catch {
       // 后端注销失败也清理本地会话
     }
+    await cleanupConnections()
     token.value = ''
     userId.value = ''
     name.value = ''

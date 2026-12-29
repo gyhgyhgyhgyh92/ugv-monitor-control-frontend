@@ -40,18 +40,19 @@
     <div class="header-right">
       <div class="inspect-actions">
         <button
-          v-if="navStore.isSaved || navStore.isPausedState"
+          v-if="(navStore.isSaved || navStore.isPausedState) && userStore.hasPerm('task:manage')"
           class="inspect-btn start"
           @click="navStore.onStartInspection()"
         >{{ navStore.isPausedState ? '继续巡检' : '开始巡检' }}</button>
         <button
-          v-if="navStore.isRunning"
+          v-if="navStore.isRunning && userStore.hasPerm('task:manage')"
           class="inspect-btn pause"
           @click="navStore.onPauseInspection()"
         >暂停巡检</button>
       </div>
 
       <button
+        v-if="userStore.hasPerm('control:manual')"
         class="follow-btn"
         :class="{ active: followActive, loading: followLoading }"
         :disabled="followLoading"
@@ -74,23 +75,25 @@
 
       <div class="connection-group">
         <el-button
-          v-if="!robotStore.status.connected"
+          v-if="!robotStore.status.connected && userStore.hasPerm('control:manual')"
           type="primary"
           size="small"
           :loading="robotStore.connecting"
+          data-testid="slam-connect-btn"
           @click="openConnectDialog"
         >
           连接
         </el-button>
         <el-button
-          v-else
+          v-else-if="robotStore.status.connected && userStore.hasPerm('control:manual')"
           type="danger"
           size="small"
+          data-testid="slam-disconnect-btn"
           @click="robotStore.disconnect()"
         >
           断开连接
         </el-button>
-        <el-button size="small" @click="handleReconnect">重连</el-button>
+        <el-button v-if="userStore.hasPerm('control:manual')" size="small" @click="handleReconnect">重连</el-button>
         <span class="badge" :class="{ online: robotStore.status.connected }">
           <span class="dot" />
           {{ robotStore.status.connected ? '在线' : '离线' }}
@@ -98,7 +101,7 @@
       </div>
     </div>
 
-    <!-- 机器人连接配置弹窗 -->
+    <!-- 机器人连接配置弹窗（编辑后端 ROS 鉴权网关 IP/端口） -->
     <el-dialog
       v-model="connectDialogVisible"
       title="机器人连接配置"
@@ -107,13 +110,17 @@
       append-to-body
       class="connect-dialog"
     >
+      <div style="font-size:12px;color:#64748b;margin-bottom:10px;line-height:1.5">
+        配置浏览器连接的 ROS 鉴权网关地址（WebSocket 路径固定为 /api/rosbridge，自动携带当前登录 Token）。
+      </div>
       <div class="connect-form">
         <div class="connect-field">
           <label>IP 地址</label>
           <el-input
             v-model="dialogIp"
-            placeholder="localhost"
+            placeholder="192.168.88.128"
             size="default"
+            data-testid="connect-ip-input"
             @keyup.enter="confirmConnect"
           />
         </div>
@@ -121,8 +128,9 @@
           <label>端口</label>
           <el-input
             v-model="dialogPort"
-            placeholder="9090"
+            placeholder="3001"
             size="default"
+            data-testid="connect-port-input"
             @keyup.enter="confirmConnect"
           />
         </div>
@@ -146,38 +154,56 @@
 import { ref } from 'vue'
 import { computed } from 'vue'
 import { Monitor, Lightning, Odometer, Timer, Position, Sunny, Moon, VideoPlay, Loading } from '@element-plus/icons-vue'
-import { ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRobotStore } from '@/pinia/robot'
 import { useNavigationStore } from '@/pinia/navigation'
+import { useUserStore } from '@/pinia/user'
 import { useTheme } from '@/composables/useTheme'
 import { useFollowMode } from '@/composables/useFollowMode'
 
 const robotStore = useRobotStore()
 const navStore = useNavigationStore()
+const userStore = useUserStore()
 const { isDark, toggleTheme } = useTheme()
 const { followActive, followLoading, startFollow, stopFollow } = useFollowMode()
 
-// ===== 连接配置弹窗（隐藏顶部平铺表单，改为弹窗交互） =====
+// ===== 连接配置弹窗（编辑浏览器实际连接的 ROS 网关 IP 与端口） =====
 const connectDialogVisible = ref(false)
 const dialogIp = ref('localhost')
-const dialogPort = ref('9090')
+const dialogPort = ref('3001')
+
+function parseEffectiveWsHostPort(): { host: string; port: string } {
+  try {
+    const u = new URL(robotStore.getWsUrl(), window.location.href)
+    const defaultPort = u.protocol === 'wss:' ? '443' : '80'
+    return { host: u.hostname || window.location.hostname, port: u.port || defaultPort }
+  } catch {
+    return { host: window.location.hostname || 'localhost', port: '3001' }
+  }
+}
 
 function openConnectDialog() {
-  // 预填当前已保存的地址（首次为默认值 localhost / 9090）
-  dialogIp.value = robotStore.ip || 'localhost'
-  dialogPort.value = robotStore.port || '9090'
+  // 预填当前底层真实生效 WebSocket 地址的 IP 与端口
+  const { host, port } = parseEffectiveWsHostPort()
+  dialogIp.value = host
+  dialogPort.value = port
   connectDialogVisible.value = true
 }
 
 function confirmConnect() {
-  // 写回 store 后发起后端连接（逻辑保持不变）
-  robotStore.ip = dialogIp.value?.trim() || 'localhost'
-  robotStore.port = dialogPort.value?.trim() || '9090'
+  const host = dialogIp.value?.trim() || ''
+  const portStr = dialogPort.value?.trim() || ''
+  const portNum = Number(portStr)
+  if (!host || /[\s/:?#]/.test(host) || !/^\d+$/.test(portStr) || portNum < 1 || portNum > 65535) {
+    ElMessage.warning('请输入合法的主机 IP/域名与端口（1–65535）')
+    return
+  }
   connectDialogVisible.value = false
 
-  // 记录发起时刻，用于在超时未连上时给出明确失败提示
+  const wsProto = window.location.protocol === 'https:' ? 'wss' : 'ws'
+  const target = `${wsProto}://${host}:${portNum}/api/rosbridge`
   const startAt = Date.now()
-  robotStore.connect()
+  robotStore.connectWsUrl(target)
 
   // 非侵入式失败检测：若 6s 内既未 connected 也非 connecting 中，则弹窗告警
   window.setTimeout(() => {
@@ -187,7 +213,7 @@ function confirmConnect() {
         `连接失败，请检查网络或配置后重新连接。\n（已等待约 ${waited}s 仍未建立 ROS Bridge 连接）`,
         '连接失败',
         { type: 'error', confirmButtonText: '我知道了' }
-      )
+      ).catch(() => {})
     }
   }, 6000)
 }

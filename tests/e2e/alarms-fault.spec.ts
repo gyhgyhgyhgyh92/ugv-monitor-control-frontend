@@ -108,6 +108,24 @@ test.describe('告警体系、规则配置与异常容错（R27–R37、A17–A2
     expect(Number((ruleRes2.body.data || []).find((r: any) => r.key === 'low_battery').threshold)).toBe(20)
   })
 
+  test('BUG-012 告警规则抽屉首次点击取消即关闭且不改后端规则（连续 3 轮）', async ({ page }) => {
+    await loginAs(page, 'admin')
+    await page.goto('/alarms')
+    await page.bringToFront()
+    await expect(page.getByTestId('open-rules-btn')).toBeVisible()
+
+    for (let round = 0; round < 3; round++) {
+      await page.getByTestId('open-rules-btn').click()
+      const drawer = page.locator('.el-drawer:visible')
+      await expect(drawer).toBeVisible()
+      await expect(drawer.locator('.rule-row').first()).toBeVisible({ timeout: 8000 })
+      await page.waitForTimeout(700)
+      await page.getByTestId('cancel-rules-btn').click()
+      await expect(page.locator('.el-drawer:visible')).toHaveCount(0, { timeout: 3000 })
+      await expect(page.locator('.el-overlay:visible')).toHaveCount(0, { timeout: 3000 })
+    }
+  })
+
   test('A20–A22 传感器异常帧（NaN/突变）不进入显示值，使用上一帧有效数据兜底并告警', async ({ page }) => {
     await loginAs(page, 'admin')
     await page.goto('/perception')

@@ -9,6 +9,7 @@ import { useMapStore } from '@/pinia/map'
 import { useNavigationStore } from '@/pinia/navigation'
 import { useUserStore } from '@/pinia/user'
 import type { ReconnectInfo } from '@/utils/reconnect'
+import { getDefaultRosGatewayBaseUrl, normalizeGatewayBaseUrl, sanitizeWsUrl } from '@/utils/rosUrl'
 
 const INITIAL_OFFLINE_STATUS: RobotStatus = {
   connected: false,
@@ -25,10 +26,11 @@ const INITIAL_OFFLINE_STATUS: RobotStatus = {
 }
 
 export const useRobotStore = defineStore('robot', () => {
+  const initialGatewayUrl = new URL(getDefaultRosGatewayBaseUrl())
   const status = ref<RobotStatus>({ ...INITIAL_OFFLINE_STATUS })
-  const ip = ref(typeof window !== 'undefined' ? window.location.hostname || 'localhost' : 'localhost')
-  const port = ref('9090')
-  const wsUrlOverride = ref<string>(import.meta.env.VITE_ROSBRIDGE_URL || '')
+  const ip = ref(initialGatewayUrl.hostname || (typeof window !== 'undefined' ? window.location.hostname : 'localhost'))
+  const port = ref(initialGatewayUrl.port || (initialGatewayUrl.protocol === 'wss:' ? '443' : '80'))
+  const wsUrlOverride = ref<string>('')
   const connecting = ref(false)
   const safetyStopped = ref(false)
   const cruiseEnabled = ref(false)
@@ -64,7 +66,7 @@ export const useRobotStore = defineStore('robot', () => {
 
   function getWsUrl(): string {
     if (wsUrlOverride.value) return wsUrlOverride.value
-    return `ws://${ip.value || 'localhost'}:${port.value || '9090'}`
+    return getDefaultRosGatewayBaseUrl()
   }
 
   function connect() {
@@ -73,9 +75,13 @@ export const useRobotStore = defineStore('robot', () => {
   }
 
   function connectWsUrl(url: string) {
-    wsUrlOverride.value = url.trim()
+    const normalized = sanitizeWsUrl(normalizeGatewayBaseUrl(url))
+    wsUrlOverride.value = normalized
+    const u = new URL(normalized)
+    ip.value = u.hostname
+    port.value = u.port || (u.protocol === 'wss:' ? '443' : '80')
     connecting.value = true
-    void rosApi.connectUrl(wsUrlOverride.value)
+    void rosApi.connectUrl(normalized)
   }
 
   function disconnect() {
@@ -258,7 +264,11 @@ export const useRobotStore = defineStore('robot', () => {
       const detail = payload.detail || payload.message || ''
       if (st === 'done' || st === 'success' || st === 'completed') {
         navStore.addLog(`栅格地图保存完成 ${detail}`)
-        ElMessage.success('2D 栅格地图已保存')
+        // 修补地图快照保存有自己的调用回执，避免再弹一条“2D 栅格地图已保存”重复且误导的提示
+        if (payload.source !== 'map_save_edited') {
+          ElMessage.success('2D 栅格地图已保存')
+          void useMapStore().fetchSavedMaps().catch(() => {})
+        }
       } else if (st === 'failed' || st === 'error') {
         navStore.addLog(`栅格地图保存失败 ${detail}`)
         ElMessage.error('栅格地图保存失败: ' + detail)

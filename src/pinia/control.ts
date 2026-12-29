@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, reactive, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import request from '@/api/request'
+import { getControlState } from '@/api/control'
 import { rosApi } from '@/api/ros'
 import { APP_CONFIG } from '@/config'
 import { useRobotStore } from '@/pinia/robot'
@@ -206,12 +207,26 @@ export const useControlStore = defineStore('control', () => {
     }
   }
 
+  /** 从后端 /api/control/state 恢复持久化急停锁；请求失败时保持当前本地锁状态不变（fail-safe 绝不误解锁）。 */
+  async function syncEstopState(): Promise<void> {
+    try {
+      const res: any = await getControlState()
+      if (typeof res?.data?.estopActive === 'boolean') {
+        robotStore.safetyStopped = res.data.estopActive
+      }
+    } catch { /* 网络异常保持当前锁存状态 */ }
+  }
+
   function bindRealtimeSync() {
     if (bound) return
     bound = true
     onRealtimeMessage('estop', (data) => {
       if (data && typeof data.active === 'boolean') robotStore.safetyStopped = data.active
     })
+    // /api/ws 每次连接与重连均会推送 hello，借此重同步后端持久化急停状态
+    onRealtimeMessage('hello', () => { void syncEstopState() })
+    rosApi.onConnection(() => { void syncEstopState() })
+    void syncEstopState()
     window.addEventListener('ugv-command-retry-exhausted', (ev: any) => {
       logStore.add({
         category: 'failure',
@@ -242,6 +257,7 @@ export const useControlStore = defineStore('control', () => {
     logManualAction,
     triggerEmergencyStop,
     releaseEmergencyStop,
+    syncEstopState,
     bindRealtimeSync,
   }
 })

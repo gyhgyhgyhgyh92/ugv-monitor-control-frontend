@@ -28,7 +28,7 @@
                 @keyup.enter="onSearchAlarms"
               />
               <el-button type="primary" data-testid="search-alarm-btn" :loading="alarmStore.loading" @click="onSearchAlarms">查询</el-button>
-              <el-button v-hasPermi="['alarm:rule']" type="warning" data-testid="open-rules-btn" @click="drawerVisible = true">告警规则配置</el-button>
+              <el-button v-hasPermi="['alarm:rule']" type="warning" data-testid="open-rules-btn" @click="openRulesDrawer">告警规则配置</el-button>
             </div>
             <div class="export-controls">
               <el-button v-hasPermi="['history:export']" data-testid="export-alarm-csv" @click="exportAlarmsCsv">导出 CSV</el-button>
@@ -140,7 +140,7 @@
       </el-tabs>
     </el-card>
 
-    <el-drawer v-model="drawerVisible" title="告警规则配置" :size="drawerSize" @open="onRulesOpen">
+    <el-drawer v-model="drawerVisible" title="告警规则配置" :size="drawerSize" :before-close="handleRulesBeforeClose" @open="onRulesOpen">
       <div class="rules-list">
         <div v-for="rule in alarmStore.rules" :key="rule.key" class="rule-row">
           <div class="rule-info">
@@ -165,7 +165,7 @@
         <el-empty v-if="!alarmStore.rules.length" description="暂未加载到告警规则" />
       </div>
       <template #footer>
-        <el-button @click="drawerVisible = false">取消</el-button>
+        <el-button data-testid="cancel-rules-btn" @click.stop="closeRulesDrawer">取消</el-button>
         <el-button
           v-hasPermi="['alarm:rule']"
           type="primary"
@@ -263,8 +263,8 @@ const alarmExportColumns: ExportColumnSpec[] = [
 async function onSearchAlarms() {
   try {
     await alarmStore.fetchAlarms()
-  } catch {
-    ElMessage.error('告警查询失败，请检查设备服务连接')
+  } catch (err: any) {
+    if (!err?.__notified) ElMessage.error(err?.message || '告警查询失败，请检查设备服务连接')
   }
 }
 
@@ -272,12 +272,25 @@ async function onAckAlarm(alarmId: string) {
   try {
     await alarmStore.ack(alarmId)
   } catch (err: any) {
-    ElMessage.error(err?.message || '告警确认失败')
+    if (!err?.__notified) ElMessage.error(err?.message || '告警确认失败')
   }
 }
 
+function openRulesDrawer() {
+  if (!alarmStore.rules.length) void alarmStore.fetchRules().catch(() => {})
+  drawerVisible.value = true
+}
+
+function closeRulesDrawer() {
+  drawerVisible.value = false
+}
+
+function handleRulesBeforeClose(done: () => void) {
+  done()
+}
+
 function onRulesOpen() {
-  if (!alarmStore.rules.length) void alarmStore.fetchRules()
+  if (!alarmStore.rules.length) void alarmStore.fetchRules().catch(() => {})
 }
 
 const isExternalMode = import.meta.env.VITE_DATA_MODE === 'external'

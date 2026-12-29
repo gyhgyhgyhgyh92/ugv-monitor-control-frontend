@@ -69,4 +69,9 @@ describe('环境变量文件优先级（防 .env.local 被模式文件空占位�
     expect(resolveDevProxyTarget({ VITE_DATA_MODE: 'external', VITE_ROSBRIDGE_URL: 'ws://192.168.88.128:9090', VITE_DEV_PROXY_TARGET: 'http://127.0.0.1:3001' })).toBe('http://127.0.0.1:3001')
     expect(resolveDevProxyTarget({ VITE_DATA_MODE: 'mock' })).toBe('http://localhost:3001')
   })
+
+  it('Vite 开发代理包含 /history-photos 指向后端 target（防历史抓拍返回 SPA HTML，BUG-014）', () => {
+    const text = fs.readFileSync(path.join(root, 'vite.config.ts'), 'utf8')
+    expect(text).toMatch(/['"]\/history-photos['"]\s*:\s*\{\s*target:\s*proxyTarget/)
+  })
 })

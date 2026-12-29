@@ -1,8 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { MapInfo, MapBuffer, ActiveTool, DrawMode, DrawPoint, DrawLine, EditorMode, Wall, CustomPath, Poi, PlanPath, MapEditorPayload } from '@/types'
-import { rosApi } from '@/api/ros'
-import request from '@/api/request'
+import * as mapApi from '@/api/map'
 import { parsePointCloud2, projectTo2D, laserScanToMapPoints, parseLivoxCustomMsg } from '@/utils/pointCloudParser'
 import { useRobotStore } from '@/pinia/robot'
 
@@ -19,14 +18,17 @@ export const useMapStore = defineStore('map', () => {
   const activeTool = ref<ActiveTool>('map')
   // “地图”一级菜单下的二级子页面：编辑地图 / 地图信息 / 连接状态
   const currentMapTab = ref<'edit' | 'info' | 'connection'>('edit')
-  // “建图”一级菜单下的二级子页面：地图设置 / 地图管理 / 实时控制
+  // “建图”一级菜单下的二级子页面：地图控制 / 地图管理 / 实时控制
   const currentMappingTab = ref<'settings' | 'manage' | 'control'>('settings')
-  const mapping = ref(false)
+  // SLAM 默认持续建图（VM 启动即 mapping）；进入工作台后以 GET /api/slam/mapping 真实回执同步
+  const mapping = ref(true)
+  const mappingStateLoaded = ref(false)
+  // 正在预览历史磁盘地图快照（预览期间不被实时 /map 回灌覆盖）
+  const viewingSnapshot = ref(false)
   const localizationReady = ref(false)
   const zoom = ref(1)
   const offset = ref({ x: 0, y: 0 })
-  // 不再写死默认地图列表：真实地图列表应由后端返回（小车本地
-  // .yaml/.pgm 历史地图 + 当前实时 /map），通过 API 填充此数组。
+  // 磁盘地图名称列表：由后端 GET /api/maps 真实磁盘文件填充，刷新页面不丢失
   const savedMaps = ref<string[]>([])
   const mapSource = ref<'local' | 'ros'>('local')
 
@@ -126,16 +128,24 @@ export const useMapStore = defineStore('map', () => {
     }
   }
 
-  function publishMapEditor() {
+  /** 保存图层标注到后端磁盘文件（不再向无人订阅的 /map_editor/update 话题空发）。 */
+  async function publishMapEditor() {
     const payload = exportEditorJson()
-    rosApi.publishTopic('/map_editor/update', 'std_msgs/msg/String', {
-      data: JSON.stringify(payload),
-    })
-    return payload
+    const res: any = await mapApi.saveMapAnnotations(payload)
+    return res?.data || payload
   }
 
+  async function loadEditorAnnotations() {
+    const res: any = await mapApi.getMapAnnotations()
+    const d = res?.data || {}
+    if (Array.isArray(d.virtual_walls)) walls.value = d.virtual_walls as Wall[]
+    if (Array.isArray(d.custom_paths)) customPaths.value = d.custom_paths as CustomPath[]
+    if (Array.isArray(d.pois)) pois.value = d.pois as Poi[]
+  }
+
+  // Int8Array 直接存 OccupancyGrid 语义值（-1 未知 / 0..100），避免 Uint8Array 把 -1 变 255 后被写盘误判为障碍
   const mapBuffer = ref<MapBuffer>({
-    data: new Uint8Array(0),
+    data: new Int8Array(0),
     width: 0,
     height: 0,
     resolution: 0.05,
@@ -203,7 +213,7 @@ export const useMapStore = defineStore('map', () => {
     mapDirty.value = true
   }
 
-  // 将修补后的栅格数组 + 元数据发送给后端写入 PGM/YAML；external 零 Mock 下保存为独立磁盘快照，SLAM 实时画布继续更新
+  // 将修补后的栅格数组 + 元数据发送给后端写入独立 PGM/YAML 快照；不抢占实时 SLAM /map
   async function saveEditedMap() {
     const buf = mapBuffer.value
     if (!buf.width || !buf.height) throw new Error('地图数据为空，无法保存')
@@ -214,31 +224,56 @@ export const useMapStore = defineStore('map', () => {
       origin: { x: buf.originX, y: buf.originY },
       data: Array.from(buf.data),
     }
-    const res: any = await request({ url: '/api/map/save_edited', method: 'post', data: payload, timeout: 20000 })
-    if (res && res.code && Number(res.code) !== 200) throw new Error(res.msg || '保存修补地图失败')
+    const res: any = await mapApi.saveEditedGridMap(payload)
+    if (!res || (res.code && Number(res.code) !== 200)) throw new Error(res?.msg || '保存修补地图失败')
 
-    // 保存成功后，后端会触发 map_server 重载新地图。开启短暂重载锁，
-    // 拦截重载完成前可能回灌的旧 /map 帧，避免画板被旧图覆盖。
-    // 释放时机：由调用方在确认收到新地图（或超时）后调用 finishMapReload()。
     mapReloading.value = true
     isEditingMap.value = false
     setTimeout(() => { mapReloading.value = false }, 1500)
     return res
   }
 
-  // 保存成功后由调用方在收到小车重载后的新地图（或超时兜底）时调用，释放重载锁。
   function finishMapReload() {
     mapReloading.value = false
   }
 
-  function startMapping() {
-    mapping.value = true
+  /** 恢复接收新扫描建图（真实后端回执确认后才改状态，绝不本地假成功）。 */
+  async function startMapping(): Promise<boolean> {
+    const res: any = await mapApi.setMappingState('start')
+    if (!res || typeof res.data?.mapping !== 'boolean') throw new Error(res?.msg || '继续建图未收到有效回执')
+    mapping.value = res.data.mapping
+    mappingStateLoaded.value = true
+    return mapping.value
   }
 
-  function stopMapping() {
-    mapping.value = false
+  /** 暂停接收新扫描建图（停止新激光入图），回执确认后冻结画布。 */
+  async function stopMapping(): Promise<boolean> {
+    const res: any = await mapApi.setMappingState('stop')
+    if (!res || typeof res.data?.mapping !== 'boolean') throw new Error(res?.msg || '暂停建图未收到有效回执')
+    mapping.value = res.data.mapping
+    mappingStateLoaded.value = true
     drawMode.value = 'none'
     tempLinePoints.value = []
+    return !mapping.value
+  }
+
+  /** 从后端同步真实 SLAM 建图暂停状态（进入工作台或重连后调用）。 */
+  async function refreshMappingState() {
+    try {
+      const res: any = await mapApi.getMappingState()
+      if (typeof res?.data?.mapping === 'boolean') {
+        mapping.value = res.data.mapping
+        mappingStateLoaded.value = true
+      }
+    } catch { /* 查询失败保留当前已知状态，不弹假成功 */ }
+  }
+
+  /** 从后端磁盘目录拉取真实已保存地图名称列表。 */
+  async function fetchSavedMaps() {
+    const res: any = await mapApi.listMaps()
+    const rows = Array.isArray(res?.data) ? res.data : []
+    savedMaps.value = rows.map((m: any) => String(m?.name || '')).filter(Boolean)
+    return savedMaps.value
   }
 
   function setDrawMode(mode: DrawMode) {
@@ -312,40 +347,123 @@ export const useMapStore = defineStore('map', () => {
     tempLinePoints.value = []
   }
 
-  function saveMap(name: string) {
-    savedMaps.value.push(name)
+  /** 保存当前 SLAM 地图到磁盘（由后端调官方 /slam_toolbox/save_map 确认落盘后才成功）。 */
+  async function saveMap(name: string, overwrite = false): Promise<boolean> {
+    const res: any = await mapApi.saveMapFile(name, overwrite)
+    if (!res || res.data?.ok === false) throw new Error(res?.msg || '地图保存失败')
+    try {
+      await fetchSavedMaps()
+    } catch {
+      if (!savedMaps.value.includes(name)) savedMaps.value = [...savedMaps.value, name]
+    }
+    return true
   }
 
-  function deleteMap(name: string) {
-    savedMaps.value = savedMaps.value.filter((m) => m !== name)
+  /** 删除磁盘地图文件（后端鉴权与防路径穿越），同步刷新列表。 */
+  async function deleteMap(name: string): Promise<boolean> {
+    await mapApi.deleteMapFile(name)
+    try {
+      await fetchSavedMaps()
+    } catch {
+      savedMaps.value = savedMaps.value.filter((m) => m !== name)
+    }
+    if (viewingSnapshot.value && currentMap.value.name === name) returnToLiveMap()
+    return true
   }
 
-  function loadMap(name: string) {
-    currentMap.value.name = name
-    mapDirty.value = true
+  /** 加载历史磁盘地图到画布预览（不中断后台 SLAM、不改变控制坐标系）。 */
+  async function loadMap(name: string): Promise<boolean> {
+    const res: any = await mapApi.getMapFile(name)
+    const d = res?.data
+    if (!d || !d.width || !d.height || !Array.isArray(d.data)) throw new Error('历史地图数据格式异常')
+    applyGridToState(
+      name,
+      Number(d.width),
+      Number(d.height),
+      Number(d.resolution) || 0.05,
+      Number(d.origin?.x) || 0,
+      Number(d.origin?.y) || 0,
+      Number(d.origin?.theta) || 0,
+      d.data,
+    )
+    viewingSnapshot.value = true
+    return true
   }
 
   function localize() {
     localizationReady.value = true
   }
 
-  function updateMapFromRos(message: any) {
-    if (!message) return
+  let lastLivePayload: { width: number; height: number; resolution: number; originX: number; originY: number; theta: number; data: number[] } | null = null
 
+  /** 退出历史快照预览并立即回到最新实时地图（后续实时 /map 帧继续正常回灌）。 */
+  function returnToLiveMap() {
+    viewingSnapshot.value = false
+    if (lastLivePayload) {
+      const p = lastLivePayload
+      applyGridToState('ros_map', p.width, p.height, p.resolution, p.originX, p.originY, p.theta, p.data)
+    } else {
+      mapBufferDirty.value = true
+    }
+  }
+
+  function normalizeGridCell(raw: unknown): number {
+    const n = Number(raw)
+    // rosbridge base64 解码下 int8 -1 表现为字节 255；统一归一化为 -1
+    if (!Number.isFinite(n) || n === 255 || n < -1 || n > 100) return -1
+    return Math.round(n)
+  }
+
+  function applyGridToState(name: string, width: number, height: number, resolution: number, originX: number, originY: number, theta: number, rawData: ArrayLike<number>) {
+    const totalPixels = width * height
+    const occupied: boolean[][] = []
+    const mapData: number[][] = []
+    const buf = new Int8Array(totalPixels)
+    for (let y = 0; y < height; y++) {
+      const occupiedRow: boolean[] = []
+      const dataRow: number[] = []
+      for (let x = 0; x < width; x++) {
+        const index = y * width + x
+        const value = normalizeGridCell(rawData[index])
+        buf[index] = value
+        occupiedRow.push(value >= 50)
+        dataRow.push(value)
+      }
+      occupied.push(occupiedRow)
+      mapData.push(dataRow)
+    }
+
+    currentMap.value = {
+      name,
+      width,
+      height,
+      resolution,
+      origin: { x: originX, y: originY, theta },
+      occupied,
+      data: mapData,
+    }
+    mapBuffer.value = { data: buf, width, height, resolution, originX, originY }
+    mapBufferDirty.value = true
+    mapSource.value = 'ros'
+    mapDirty.value = true
+  }
+
+  function updateMapFromRos(message: any) {
+    // 历史快照预览或暂停建图期间冻结画布，不被 /map 心跳重发覆盖
+    if (!message || viewingSnapshot.value || !mapping.value) return
 
     const info = message.info || message
     const data = message.data
-    
     if (!data) return
 
     const width = info.width || 500
     const height = info.height || 500
     const resolution = info.resolution || 0.1
-    
+
     let originX = 0
     let originY = 0
     let theta = 0
-    
+
     if (info.origin) {
       if (info.origin.position) {
         originX = info.origin.position.x || 0
@@ -369,61 +487,14 @@ export const useMapStore = defineStore('map', () => {
         return
       }
     } else if (Array.isArray(data) || ArrayBuffer.isView(data)) {
-      // roslibjs 可能以普通 number[] 或 Int8Array/Uint8Array 形式回传 OccupancyGrid.data
       decodedData = Array.from(data as ArrayLike<number>)
     } else {
       console.error('[Map] Unsupported map data format:', typeof data)
       return
     }
 
-
-    const occupied: boolean[][] = []
-    const mapData: number[][] = []
-    const totalPixels = width * height
-
-    for (let y = 0; y < height; y++) {
-      const occupiedRow: boolean[] = []
-      const dataRow: number[] = []
-      for (let x = 0; x < width; x++) {
-        const index = y * width + x
-        const value = decodedData[index] ?? -1
-        occupiedRow.push(value >= 50)
-        dataRow.push(value)
-      }
-      occupied.push(occupiedRow)
-      mapData.push(dataRow)
-    }
-
-    currentMap.value = {
-      name: 'ros_map',
-      width,
-      height,
-      resolution,
-      origin: {
-        x: originX,
-        y: originY,
-        theta,
-      },
-      occupied,
-      data: mapData,
-    }
-
-    const buf = new Uint8Array(totalPixels)
-    for (let i = 0; i < totalPixels; i++) {
-      buf[i] = (decodedData[i] ?? -1) & 0xFF
-    }
-    mapBuffer.value = {
-      data: buf,
-      width,
-      height,
-      resolution,
-      originX,
-      originY,
-    }
-    mapBufferDirty.value = true
-
-    mapSource.value = 'ros'
-    mapDirty.value = true
+    lastLivePayload = { width, height, resolution, originX, originY, theta, data: decodedData }
+    applyGridToState('ros_map', width, height, resolution, originX, originY, theta, decodedData)
   }
 
   let lastPointCloudUpdate = 0
@@ -596,11 +667,14 @@ export const useMapStore = defineStore('map', () => {
   }
 
   function resetData() {
-    mapping.value = false
+    mapping.value = true
+    mappingStateLoaded.value = false
+    viewingSnapshot.value = false
+    lastLivePayload = null
     localizationReady.value = false
     zoom.value = 1
     offset.value = { x: 0, y: 0 }
-    mapBuffer.value = { data: new Uint8Array(0), width: 0, height: 0, resolution: 0.05, originX: 0, originY: 0 }
+    mapBuffer.value = { data: new Int8Array(0), width: 0, height: 0, resolution: 0.05, originX: 0, originY: 0 }
     mapBufferDirty.value = false
     pointCloudData.value = []
     pointCloudDirty.value = false
@@ -608,9 +682,6 @@ export const useMapStore = defineStore('map', () => {
     globalPlan.value = { poses: [] }
     localPlan.value = { poses: [] }
     planDirty.value = false
-    walls.value = []
-    customPaths.value = []
-    pois.value = []
     tempWallPoints.value = []
     tempPathPoints.value = []
     editorMode.value = 'none'
@@ -635,6 +706,8 @@ export const useMapStore = defineStore('map', () => {
     currentMappingTab,
     setMappingTab,
     mapping,
+    mappingStateLoaded,
+    viewingSnapshot,
     localizationReady,
     zoom,
     offset,
@@ -672,6 +745,10 @@ export const useMapStore = defineStore('map', () => {
     clearEditor,
     exportEditorJson,
     publishMapEditor,
+    loadEditorAnnotations,
+    refreshMappingState,
+    fetchSavedMaps,
+    returnToLiveMap,
     mapBuffer,
     mapBufferDirty,
     mapEditTool,

@@ -133,8 +133,8 @@ cmd_start() {
     start_bg "$nm" bash -c "set +u; source /opt/ros/${ROS_DISTRO_ENV}/setup.bash; set -u; export ROS_DOMAIN_ID=${ROS_DOMAIN_ID} UGV_LAYOUT_JSON='$BASE_DIR/world_layout.json' UGV_STATE_DIR='$STATE_DIR'; exec python3 '$py' --ros-args -p use_sim_time:=$sim_t"
   done
 
-  # 5. 官方 rosbridge（含 rosapi，9090 端口）
-  start_bg rosbridge bash -c "set +u; source /opt/ros/${ROS_DISTRO_ENV}/setup.bash; set -u; export ROS_DOMAIN_ID=${ROS_DOMAIN_ID}; exec ros2 launch rosbridge_server rosbridge_websocket_launch.xml port:=9090 address:=0.0.0.0 call_services_in_new_thread:=true default_call_service_timeout:=5.0 send_action_goals_in_new_thread:=true"
+  # 5. 官方 rosbridge（含 rosapi，9090 端口仅绑 127.0.0.1 回环；浏览器必须经 3001 /api/rosbridge 鉴权网关访问）
+  start_bg rosbridge bash -c "set +u; source /opt/ros/${ROS_DISTRO_ENV}/setup.bash; set -u; export ROS_DOMAIN_ID=${ROS_DOMAIN_ID}; exec ros2 launch rosbridge_server rosbridge_websocket_launch.xml port:=9090 address:=127.0.0.1 call_services_in_new_thread:=true default_call_service_timeout:=5.0 send_action_goals_in_new_thread:=true"
 
   # 6. 官方 web_video_server（8080 端口 MJPEG）
   start_bg web_video bash -c "set +u; source /opt/ros/${ROS_DISTRO_ENV}/setup.bash; set -u; export ROS_DOMAIN_ID=${ROS_DOMAIN_ID}; exec ros2 run web_video_server web_video_server --ros-args -p port:=8080 -p address:=0.0.0.0 -p server_threads:=4"

@@ -51,10 +51,15 @@ function readGazeboCarPose() {
   throw new Error('Gazebo dynamic_pose 未找到 ugv_car 位姿')
 }
 
-function startRosStream() {
+function startRosStream(token) {
   const gpsSamples = []
   let lastOdom = null
-  const ws = new WebSocket(`ws://${VM_IP}:9090`)
+  const u = new URL(BASE)
+  u.protocol = u.protocol === 'https:' ? 'wss:' : 'ws:'
+  u.pathname = '/api/rosbridge'
+  u.search = ''
+  if (token) u.searchParams.set('token', token)
+  const ws = new WebSocket(u.toString())
   ws.on('open', () => {
     ws.send(JSON.stringify({ op: 'subscribe', topic: '/gps/fix', throttle_rate: 200 }))
     ws.send(JSON.stringify({ op: 'subscribe', topic: '/odom', throttle_rate: 200 }))
@@ -100,7 +105,7 @@ async function dismissDialogs(page) {
 async function runOneTemplate(tpl, token, page) {
   const beforePhotos = new Set(((await apiGet('/api/history/photos', token)).body?.data || []).map((p) => p.id))
   const gzStart = readGazeboCarPose()
-  const stream = startRosStream()
+  const stream = startRosStream(token)
   await sleep(600)
   const steps = tpl.steps.map((s) => ({ type: s.type, params: s.params }))
   const cmdId = `tpl_verify_${tpl.id}_${Date.now()}`

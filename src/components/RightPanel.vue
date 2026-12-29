@@ -6,29 +6,40 @@
       <!-- ==================== 建图（二级菜单联动） ==================== -->
       <template v-if="mapStore.activeTool === 'mapping'">
 
-        <!-- 二级【地图设置】 -->
+        <!-- 二级【地图控制】 -->
         <div v-if="mapStore.currentMappingTab === 'settings'" class="panel-section">
           <h4>地图控制</h4>
-          <div class="btn-group">
-            <el-button size="small" :disabled="mapStore.mapping" @click="handleStartMapping">开始建图</el-button>
-            <el-button size="small" :disabled="!mapStore.mapping" @click="mapStore.stopMapping()">停止建图</el-button>
-          </div>
-          <div class="btn-group" style="margin-top: 8px">
-            <el-button size="small" @click="handleSaveMap">保存地图</el-button>
-            <el-button size="small" type="primary" @click="handleSaveGridMap">保存为2D栅格地图</el-button>
-          </div>
+          <template v-if="userStore.hasPerm('control:manual')">
+            <div class="btn-group">
+              <el-button size="small" data-testid="map-resume-btn" :disabled="mapStore.mapping || mappingBusy" :loading="mappingBusy && mapStore.mapping" @click="handleStartMapping">继续建图</el-button>
+              <el-button size="small" data-testid="map-pause-btn" :disabled="!mapStore.mapping || mappingBusy" :loading="mappingBusy && !mapStore.mapping" @click="handleStopMapping">暂停建图</el-button>
+            </div>
+            <div class="btn-group" style="margin-top: 8px">
+              <el-button size="small" data-testid="map-save-btn" :loading="savingNamedMap" @click="handleSaveMap">保存地图</el-button>
+              <el-button size="small" type="primary" data-testid="map-grid-save-btn" @click="handleSaveGridMap">保存为2D栅格地图</el-button>
+            </div>
+          </template>
+          <p v-else style="font-size:12px;color:#64748b;margin:4px 0">只读角色可查看地图；建图与保存入口已隐藏。</p>
         </div>
 
         <!-- 二级【地图管理】 -->
         <div v-if="mapStore.currentMappingTab === 'manage'" class="panel-section">
           <h4>地图管理</h4>
-          <el-select v-model="selectedMap" size="small" placeholder="选择地图" class="full-width">
+          <el-select
+            v-model="selectedMap"
+            size="small"
+            placeholder="选择地图"
+            class="full-width"
+            data-testid="map-select"
+            @visible-change="(v: boolean) => { if (v) void mapStore.fetchSavedMaps().catch(() => {}) }"
+          >
             <el-option v-for="m in mapStore.savedMaps" :key="m" :label="m" :value="m" />
           </el-select>
           <div class="btn-group" style="margin-top: 8px">
-            <el-button size="small" @click="handleLoadMap">加载</el-button>
-            <el-button size="small" @click="handleDeleteMap">删除</el-button>
+            <el-button size="small" data-testid="map-load-btn" :disabled="!selectedMap || mapLoading" @click="handleLoadMap">加载</el-button>
+            <el-button v-if="userStore.hasPerm('control:manual')" size="small" data-testid="map-delete-btn" :disabled="!selectedMap || mapLoading" @click="handleDeleteMap">删除</el-button>
           </div>
+          <div style="font-size:11px;color:#64748b;margin-top:6px;line-height:1.4">加载为画布预览历史快照，不切换后台实时 SLAM；删除需二次确认并删除磁盘文件。</div>
         </div>
 
         <!-- 二级【实时控制】：摄像头 + 手动控制合并展示 -->
@@ -77,7 +88,7 @@
             <h4>手动控制</h4>
 
             <!-- 十字方向键 -->
-            <div class="dpad">
+            <div v-if="userStore.hasPerm('control:manual')" class="dpad">
               <el-button
                 class="dpad-btn dpad-up"
                 :class="{ 'dpad-active': currentLinear === 'up' }"
@@ -150,7 +161,7 @@
               </div>
             </div>
 
-            <div class="info-row" style="margin-top: 6px">
+            <div v-if="userStore.hasPerm('control:manual')" class="info-row" style="margin-top: 6px">
               <span>速度话题</span>
               <el-select
                 v-model="velTopicName"
@@ -187,8 +198,9 @@
         class="panel-section"
       >
         <h4>编辑地图</h4>
+        <p v-if="!userStore.hasPerm('control:manual')" style="font-size:12px;color:#64748b;margin:4px 0">当前为只读角色，仅可查看地图（画笔与保存工具已隐藏）。</p>
 
-        <div class="btn-group map-tool-group">
+        <div v-if="userStore.hasPerm('control:manual')" class="btn-group map-tool-group">
           <el-button
             size="small"
             :type="mapStore.mapEditTool === 'pencil' ? 'primary' : 'default'"
@@ -206,7 +218,7 @@
           ><el-icon><Close /></el-icon> 关闭</el-button>
         </div>
 
-        <div class="map-edit-size">
+        <div v-if="userStore.hasPerm('control:manual')" class="map-edit-size">
           <div class="slider-row">
             <span class="slider-label">工具尺寸</span>
             <el-slider
@@ -262,52 +274,67 @@
               effect="dark"
             >{{ navStore.inspectionStatusText }}</el-tag>
           </div>
-          <div class="btn-group" style="margin-top: 8px">
-            <el-button
-              size="small"
-              :type="navStore.isAddingMode ? 'warning' : 'default'"
-              :disabled="navStore.isRunning || navStore.isPausedState"
-              @click="navStore.onAddWaypoints()"
-            >📍 添加航点</el-button>
-            <el-button
-              size="small"
-              type="danger"
-              v-if="navStore.isRunning"
-              @click="navStore.onStopInspection()"
-            >⏹ 终止</el-button>
-            <el-button
-              size="small"
-              type="success"
-              v-if="navStore.isAddingMode"
-              @click="navStore.onCompleteWaypoints()"
-            >✅ 完成添加</el-button>
-          </div>
-          <div class="btn-group" style="margin-top: 6px">
-            <el-button
-              size="small"
-              type="danger"
-              :disabled="!navStore.waypointList.length"
-              @click="handleClearInspectionWaypoints"
-            >🗑 清空航点</el-button>
-            <el-button
-              size="small"
-              :type="navStore.isInitialPoseMode ? 'success' : 'default'"
-              @click="toggleInitialPoseMode"
-            >🎯 初始定位</el-button>
-            <el-button
-              size="small"
-              type="primary"
-              :disabled="!navStore.isSaved && !navStore.isPausedState"
-              @click="navStore.onStartInspection()"
-              v-if="!navStore.isRunning"
-            >▶ 开始巡检</el-button>
-            <el-button
-              size="small"
-              type="warning"
-              v-if="navStore.isRunning"
-              @click="navStore.onPauseInspection()"
-            >⏸ 暂停</el-button>
-          </div>
+          <template v-if="userStore.hasPerm('task:manage')">
+            <div class="btn-group" style="margin-top: 8px">
+              <el-button
+                size="small"
+                :type="navStore.isAddingMode ? 'warning' : 'default'"
+                :disabled="navStore.isRunning || navStore.isPausedState"
+                data-testid="nav-add-wp-btn"
+                @click="navStore.onAddWaypoints()"
+              >📍 添加航点</el-button>
+              <el-button
+                size="small"
+                type="danger"
+                v-if="navStore.isRunning"
+                @click="navStore.onStopInspection()"
+              >⏹ 终止</el-button>
+              <el-button
+                size="small"
+                type="success"
+                v-if="navStore.isAddingMode"
+                data-testid="nav-complete-wp-btn"
+                @click="navStore.onCompleteWaypoints()"
+              >✅ 完成添加</el-button>
+            </div>
+            <div class="btn-group" style="margin-top: 6px">
+              <el-button
+                size="small"
+                type="danger"
+                :disabled="!navStore.waypointList.length"
+                @click="handleClearInspectionWaypoints"
+              >🗑 清空航点</el-button>
+              <el-tooltip
+                content="当前持续建图模式未启用 AMCL 重定位，不支持手动初始定位"
+                placement="top"
+                :disabled="isMockMode"
+              >
+                <span>
+                  <el-button
+                    size="small"
+                    :type="navStore.isInitialPoseMode ? 'success' : 'default'"
+                    :disabled="!isMockMode"
+                    data-testid="initial-pose-btn"
+                    @click="toggleInitialPoseMode"
+                  >🎯 初始定位</el-button>
+                </span>
+              </el-tooltip>
+              <el-button
+                size="small"
+                type="primary"
+                :disabled="!navStore.isSaved && !navStore.isPausedState"
+                @click="navStore.onStartInspection()"
+                v-if="!navStore.isRunning"
+              >▶ 开始巡检</el-button>
+              <el-button
+                size="small"
+                type="warning"
+                v-if="navStore.isRunning"
+                @click="navStore.onPauseInspection()"
+              >⏸ 暂停</el-button>
+            </div>
+          </template>
+          <p v-else style="font-size:12px;color:#64748b;margin:6px 0 0">当前为只读角色，不可下发巡检任务。</p>
           <div class="info-row" style="margin-top: 8px">
             <span>航点总数</span>
             <span class="info-value">{{ navStore.waypointList.length }}</span>
@@ -437,16 +464,24 @@
         <div class="panel-section">
           <h4>网络连接</h4>
           <div class="setting-item">
-            <span>IP 地址</span>
-            <el-input v-model="robotStore.ip" size="small" class="setting-input" />
+            <span>网关 IP</span>
+            <el-input v-model="settingsIp" size="small" class="setting-input" data-testid="settings-ip-input" />
           </div>
           <div class="setting-item">
-            <span>端口</span>
-            <el-input v-model.number="robotStore.port" size="small" class="setting-input" />
+            <span>网关端口</span>
+            <el-input v-model="settingsPort" size="small" class="setting-input" data-testid="settings-port-input" />
+          </div>
+          <div v-if="userStore.hasPerm('control:manual')" style="margin-bottom:8px">
+            <el-button size="small" type="primary" data-testid="settings-apply-btn" @click="applySettingsConnection">应用并重连</el-button>
           </div>
           <div class="setting-item">
             <span>自动重连</span>
-            <el-switch v-model="autoReconnect" size="small" />
+            <el-switch
+              :model-value="robotStore.autoReconnect"
+              size="small"
+              data-testid="settings-auto-reconnect"
+              @change="(v: string | number | boolean) => robotStore.setAutoReconnect(Boolean(v))"
+            />
           </div>
         </div>
         <div class="panel-section">
@@ -512,7 +547,7 @@
 
     </div>
 
-    <div class="panel-footer">
+    <div v-if="userStore.hasPerm('task:manage')" class="panel-footer">
       <button class="start-task-btn" @click="navStore.onStartInspection()">
         <el-icon><VideoPlay /></el-icon>
         开始任务
@@ -527,14 +562,17 @@ import { Delete, VideoCamera, VideoPlay } from '@element-plus/icons-vue'
 import { useMapStore } from '@/pinia/map'
 import { useRobotStore } from '@/pinia/robot'
 import { useNavigationStore } from '@/pinia/navigation'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { useControlStore } from '@/pinia/control'
+import { useUserStore } from '@/pinia/user'
 import { rosApi, VEL_TOPIC_NAME } from '@/api/ros'
 import type { ActiveTool } from '@/types'
 
 const mapStore = useMapStore()
 const robotStore = useRobotStore()
 const navStore = useNavigationStore()
+const userStore = useUserStore()
+const isMockMode = import.meta.env.VITE_DATA_MODE === 'mock'
 
 const panelLabels: Record<ActiveTool, string> = {
   map: '地图',
@@ -552,7 +590,7 @@ const mapTabLabels: Record<'edit' | 'info' | 'connection', string> = {
 }
 
 const mappingTabLabels: Record<'settings' | 'manage' | 'control', string> = {
-  settings: '地图设置',
+  settings: '地图控制',
   manage: '地图管理',
   control: '实时控制',
 }
@@ -569,48 +607,129 @@ const isMappingPage = computed(() => mapStore.activeTool === 'mapping')
 // 地图处理（画笔/橡皮擦）模块仅在“地图”页面（二级【编辑地图】）显示
 const isMapEditPage = computed(() => mapStore.activeTool === 'map')
 
-// 保存修补后的栅格地图到后端
+// 保存修补后的栅格地图到后端（写独立快照，不触发 map_server 重载）
 const savingMap = ref(false)
 async function saveMapEdit() {
   savingMap.value = true
   try {
     await mapStore.saveEditedMap()
-    ElMessage.success(import.meta.env.VITE_DATA_MODE === 'external' ? '修补地图已写入 VM 磁盘（实时 SLAM 建图继续更新画布）' : '修补地图已保存，正在重载地图…')
-    // 后端已触发 map_server 重载新地图。保存成功即视为编辑结束，
-    // 释放编辑锁；重载锁由 mapReloading 控制，给小车留出重载时间后自动释放，
-    // 避免长时间拦截新地图（若重载失败也能在超时后恢复订阅）。
-    await new Promise((resolve) => setTimeout(resolve, 2500))
+    ElMessage.success(import.meta.env.VITE_DATA_MODE === 'external' ? '修补地图已写入 VM 磁盘（实时 SLAM 建图继续更新画布）' : '修补地图已保存')
+    await new Promise((resolve) => setTimeout(resolve, 1500))
     mapStore.finishMapReload()
-  } catch (err) {
-    // 保存失败时也要释放锁，恢复正常的地图话题订阅
+  } catch (err: any) {
     mapStore.finishMapReload()
-    ElMessage.error(`保存失败：${(err as Error).message}`)
+    if (!err?.__notified) ElMessage.error(`保存失败：${err?.message || '请检查权限或后端连接'}`)
   } finally {
     savingMap.value = false
   }
 }
 
 const selectedMap = ref('')
-const autoReconnect = ref(true)
+const mappingBusy = ref(false)
+const savingNamedMap = ref(false)
+const mapLoading = ref(false)
 const logListRef = ref<HTMLDivElement>()
 const newRouteName = ref('')
+const settingsIp = ref('')
+const settingsPort = ref('3001')
 
-// ===== Mapping =====
-
-function handleStartMapping() {
-  mapStore.startMapping()
-  ElMessage.success('建图已开始')
+function syncSettingsFromEffectiveUrl() {
+  try {
+    const u = new URL(robotStore.getWsUrl(), window.location.href)
+    settingsIp.value = u.hostname
+    settingsPort.value = u.port || (u.protocol === 'wss:' ? '443' : '80')
+  } catch {
+    settingsIp.value = window.location.hostname || 'localhost'
+    settingsPort.value = '3001'
+  }
 }
 
-function handleSaveMap() {
-  const name = mapStore.currentMap.name + '_new'
-  mapStore.saveMap(name)
-  ElMessage.success('地图已保存: ' + name)
+watch(() => mapStore.activeTool, (tool) => {
+  if (tool === 'settings') syncSettingsFromEffectiveUrl()
+}, { immediate: true })
+
+function applySettingsConnection() {
+  const host = settingsIp.value.trim()
+  const portStr = String(settingsPort.value).trim()
+  const portNum = Number(portStr)
+  if (!host || /[\s/:?#]/.test(host) || !/^\d+$/.test(portStr) || portNum < 1 || portNum > 65535) {
+    ElMessage.warning('请输入合法的主机 IP/域名与端口（1–65535）')
+    return
+  }
+  const wsProto = window.location.protocol === 'https:' ? 'wss' : 'ws'
+  robotStore.connectWsUrl(`${wsProto}://${host}:${portNum}/api/rosbridge`)
+  ElMessage.info(`正在连接到网关 ws://${host}:${portNum}/api/rosbridge ...`)
 }
 
-// 触发后端真实建图命令链：pcd2pgm 转换 -> map_saver_cli 存图
-// （后端 inspection_controller.py 监听 /map_convert_cmd，返回 /map_convert_status）
+// ===== Mapping（全部走真实后端接口/回执，不弹假成功） =====
+
+async function handleStartMapping() {
+  if (mappingBusy.value) return
+  mappingBusy.value = true
+  try {
+    await mapStore.startMapping()
+    ElMessage.success('已继续建图（恢复接收新激光扫描入图）')
+  } catch (e: any) {
+    if (!e?.__notified) ElMessage.error(e?.message || '继续建图失败，请检查 SLAM 节点状态')
+  } finally {
+    mappingBusy.value = false
+  }
+}
+
+async function handleStopMapping() {
+  if (mappingBusy.value) return
+  mappingBusy.value = true
+  try {
+    await mapStore.stopMapping()
+    ElMessage.success('已暂停建图（停止接收新扫描；/map 话题为官方 2s 心跳重发）')
+  } catch (e: any) {
+    if (!e?.__notified) ElMessage.error(e?.message || '暂停建图失败，请检查 SLAM 节点状态')
+  } finally {
+    mappingBusy.value = false
+  }
+}
+
+async function handleSaveMap() {
+  if (savingNamedMap.value) return
+  let name = ''
+  try {
+    const { value } = await ElMessageBox.prompt('请输入地图名称（字母/数字开头，可含字母、数字、下划线、短横线，最长64位）', '保存地图', {
+      inputValue: 'map_' + new Date().toISOString().replace(/\D/g, '').slice(0, 14),
+      confirmButtonText: '保存',
+      cancelButtonText: '取消',
+      inputPattern: /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/,
+      inputErrorMessage: '名称须以字母/数字开头，仅含字母、数字、_、-（1–64 位）',
+    })
+    name = String(value || '').trim()
+  } catch {
+    return
+  }
+  savingNamedMap.value = true
+  try {
+    await mapStore.saveMap(name)
+    ElMessage.success('地图已保存: ' + name)
+  } catch (e: any) {
+    if (e?.code === 409 || e?.response?.status === 409) {
+      try {
+        await ElMessageBox.confirm(`同名地图 "${name}" 已存在，确认覆盖原文件？`, '覆盖确认', {
+          type: 'warning', confirmButtonText: '确认覆盖', cancelButtonText: '取消',
+        })
+        await mapStore.saveMap(name, true)
+        ElMessage.success('地图已覆盖保存: ' + name)
+      } catch (inner: any) {
+        if (inner !== 'cancel' && inner !== 'close' && !inner?.__notified) ElMessage.error(inner?.message || '覆盖保存失败')
+      }
+    } else if (!e?.__notified) {
+      ElMessage.error('地图保存失败：' + (e?.message || '服务未确认落盘'))
+    }
+  } finally {
+    savingNamedMap.value = false
+  }
+}
+
+// 经鉴权 WS 网关发送 /map_convert_cmd（mission_runner 调官方 /slam_toolbox/save_map，结果经 /map_convert_status 回执）
 function handleSaveGridMap() {
+  if (!userStore.hasPerm('control:manual')) return
   if (!robotStore.status.connected) {
     ElMessage.warning('请先连接 ROS Bridge 后再保存栅格地图')
     return
@@ -618,21 +737,41 @@ function handleSaveGridMap() {
   rosApi.publishTopic('/map_convert_cmd', 'std_msgs/msg/String', {
     data: JSON.stringify({ cmd: 'save_map' }),
   })
-  ElMessage.info('已发送建图指令，后端正在执行 pcd2pgm -> map_saver ...')
+  ElMessage.info('已发送保存指令，车端正在调用官方 SLAM 保存服务（完成后弹出结果回执）…')
 }
 
-function handleLoadMap() {
-  if (selectedMap.value) {
-    mapStore.loadMap(selectedMap.value)
-    ElMessage.success('地图已加载: ' + selectedMap.value)
+async function handleLoadMap() {
+  if (!selectedMap.value || mapLoading.value) return
+  mapLoading.value = true
+  try {
+    await mapStore.loadMap(selectedMap.value)
+    ElMessage.success('已加载历史地图快照预览（实时 SLAM 未中断）: ' + selectedMap.value)
+  } catch (e: any) {
+    if (!e?.__notified) ElMessage.error('加载地图失败：' + (e?.message || '文件不存在或读取失败'))
+  } finally {
+    mapLoading.value = false
   }
 }
 
-function handleDeleteMap() {
-  if (selectedMap.value) {
-    mapStore.deleteMap(selectedMap.value)
+async function handleDeleteMap() {
+  if (!selectedMap.value || mapLoading.value) return
+  const target = selectedMap.value
+  try {
+    await ElMessageBox.confirm(`确认删除地图 "${target}" 对应的 .pgm 与 .yaml 文件？删除后不可恢复。`, '删除地图确认', {
+      type: 'warning', confirmButtonText: '确认删除', cancelButtonText: '取消',
+    })
+  } catch {
+    return
+  }
+  mapLoading.value = true
+  try {
+    await mapStore.deleteMap(target)
     selectedMap.value = ''
     ElMessage.success('地图已删除')
+  } catch (e: any) {
+    if (!e?.__notified) ElMessage.error('删除地图失败：' + (e?.message || '请检查权限或文件状态'))
+  } finally {
+    mapLoading.value = false
   }
 }
 
@@ -645,6 +784,10 @@ function handleClearInspectionWaypoints() {
 }
 
 function toggleInitialPoseMode() {
+  if (!isMockMode || !userStore.hasPerm('control:manual')) {
+    ElMessage.info('当前持续建图模式不支持手动初始定位')
+    return
+  }
   if (navStore.isInitialPoseMode) {
     navStore.exitInitialPoseMode()
   } else {
@@ -858,10 +1001,10 @@ function buildTwist(linear: number, angular: number) {
 const controlStore = useControlStore()
 
 function publishCmdVel(linear: number, angular: number) {
-  if (!robotStore.status.connected || robotStore.safetyStopped) return
+  if (!robotStore.status.connected || robotStore.safetyStopped || !userStore.hasPerm('control:manual')) return
   if (velTopicName.value === '/cmd_vel') {
     controlStore.sendVelocity(linear, angular)
-  } else if (robotStore.status.connected && !robotStore.safetyStopped) {
+  } else {
     const twist = buildTwist(linear, angular)
     rosApi.publishTopic(velTopicName.value, 'geometry_msgs/msg/Twist', twist)
   }
@@ -899,6 +1042,10 @@ function ensureTeleopTimer() {
 }
 
 function pressLinear(dir: 'up' | 'down') {
+  if (!userStore.hasPerm('control:manual') || robotStore.safetyStopped) {
+    ElMessage.warning('当前无手动控制权限或处于急停锁定状态')
+    return
+  }
   if (!robotStore.status.connected) {
     ElMessage.warning('请先连接到 ROS Bridge')
     return
@@ -916,6 +1063,10 @@ function releaseLinear() {
 }
 
 function pressAngular(dir: 'left' | 'right') {
+  if (!userStore.hasPerm('control:manual') || robotStore.safetyStopped) {
+    ElMessage.warning('当前无手动控制权限或处于急停锁定状态')
+    return
+  }
   if (!robotStore.status.connected) {
     ElMessage.warning('请先连接到 ROS Bridge')
     return
@@ -976,7 +1127,7 @@ function handleKeydown(e: KeyboardEvent) {
   if (isTypingTarget(e)) return
   // 键盘监听仅在“建图”页面注册（见 registerTeleopKeys），此处再校验一次防止遗漏
   if (!isMappingPage.value) return
-  if (!robotStore.status.connected) return
+  if (!robotStore.status.connected || !userStore.hasPerm('control:manual') || robotStore.safetyStopped) return
 
   const k = e.key.toLowerCase()
   if (k === 'w' || k === 'arrowup') { e.preventDefault(); if (!e.repeat) pressLinear('up') }

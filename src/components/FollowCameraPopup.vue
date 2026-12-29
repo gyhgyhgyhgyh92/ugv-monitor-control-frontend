@@ -106,7 +106,7 @@
           </div>
 
           <!-- 三挡跟随模式切换 -->
-          <div class="action-group mode-group">
+          <div v-if="userStore.hasPerm('control:manual')" class="action-group mode-group">
             <button
               v-for="m in modeOptions"
               :key="m.value"
@@ -166,9 +166,11 @@
 import { ref, computed, watch, onBeforeUnmount, onMounted, h, type Directive, type CSSProperties, type VNode } from 'vue'
 import { useFollowMode } from '@/composables/useFollowMode'
 import { useRobotStore } from '@/pinia/robot'
+import { useUserStore } from '@/pinia/user'
 import type { DetectionTarget, FollowModeType } from '@/types'
 
 const robotStore = useRobotStore()
+const userStore = useUserStore()
 const {
   followActive, stopFollow,
   streamNaturalWidth, streamNaturalHeight,
@@ -499,7 +501,7 @@ function findClickedDetection(cx: number, cy: number): DetectionTarget | null {
 }
 
 function onCanvasMouseDown(e: MouseEvent) {
-  if (e.button !== 0) return
+  if (e.button !== 0 || !userStore.hasPerm('control:manual')) return
   const { x, y } = getCanvasCoords(e)
 
   // 优先检测是否点击了 YOLO 标记（锁定目标）

@@ -3,24 +3,29 @@ const TOKEN_KEY = 'Admin-Token'
 
 export function getToken(): string {
   try {
-    return localStorage.getItem(TOKEN_KEY) || ''
+    const localVal = localStorage.getItem(TOKEN_KEY)
+    if (localVal) return localVal
+  } catch { /* localStorage 不可用时继续读 sessionStorage */ }
+  try {
+    return sessionStorage.getItem(TOKEN_KEY) || ''
   } catch {
     return ''
   }
 }
 
-export function setToken(token: string): void {
+/** 勾选记住登录写 localStorage（跨会话持久），未勾选写 sessionStorage（仅当前标签页会话）。 */
+export function setToken(token: string, remember = true): void {
   try {
-    localStorage.setItem(TOKEN_KEY, token)
-  } catch {
-    // 隐私模式下 localStorage 不可用时静默降级
-  }
+    if (remember) localStorage.setItem(TOKEN_KEY, token)
+    else localStorage.removeItem(TOKEN_KEY)
+  } catch { /* 忽略隐私模式存储异常 */ }
+  try {
+    if (!remember) sessionStorage.setItem(TOKEN_KEY, token)
+    else sessionStorage.removeItem(TOKEN_KEY)
+  } catch { /* 忽略隐私模式存储异常 */ }
 }
 
 export function removeToken(): void {
-  try {
-    localStorage.removeItem(TOKEN_KEY)
-  } catch {
-    // 忽略隐私模式存储异常
-  }
+  try { localStorage.removeItem(TOKEN_KEY) } catch { /* 忽略隐私模式存储异常 */ }
+  try { sessionStorage.removeItem(TOKEN_KEY) } catch { /* 忽略隐私模式存储异常 */ }
 }

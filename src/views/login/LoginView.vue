@@ -63,7 +63,6 @@ import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import router from '@/router'
 import { useUserStore } from '@/pinia/user'
-import { removeToken } from '@/utils/auth'
 
 defineOptions({ name: 'LoginView' })
 
@@ -93,7 +92,7 @@ function fillAccount(username: string, password: string) {
   form.password = password
 }
 
-/** 提交登录；仅在勾选记住登录状态时保留本地 Token，绝不持久化密码。 */
+/** 提交登录：勾选记住写 localStorage，未勾选由 userStore 写 sessionStorage；绝不持久化密码。 */
 async function onSubmit() {
   if (loading.value) return
   if (!form.username.trim() || !form.password) {
@@ -105,9 +104,8 @@ async function onSubmit() {
     await userStore.login({ username: form.username.trim(), password: form.password, rememberMe: remember.value })
     try {
       localStorage.setItem('ugv_remember', String(remember.value))
-      if (!remember.value) removeToken()
     } catch {
-      // 浏览器禁用本地存储时不影响本次内存会话登录
+      // 浏览器禁用本地存储时不影响本次登录（Token 已由 userStore 容错写入）
     }
     ElMessage.success('登录成功')
     await router.push(String(route.query.redirect || '/monitor'))

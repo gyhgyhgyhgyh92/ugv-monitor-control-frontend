@@ -24,9 +24,9 @@ export async function loginAs(page: Page, role: RoleKey = 'admin') {
   await expectLayoutOnline(page)
 }
 
-/** 读取浏览器当前登录 Token。 */
+/** 读取浏览器当前登录 Token（localStorage 优先，sessionStorage 兜底）。 */
 export async function getToken(page: Page): Promise<string> {
-  return page.evaluate(() => localStorage.getItem('Admin-Token') || '')
+  return page.evaluate(() => localStorage.getItem('Admin-Token') || sessionStorage.getItem('Admin-Token') || '')
 }
 
 /** 携带当前用户 Token 调用后端 REST 接口，返回 HTTP 状态码与 JSON。 */
@@ -49,6 +49,7 @@ export async function resetBackendState(page: Page) {
   await page.request.post('/api/sim/scenario', { data: { type: 'normal' }, headers: { Authorization: `Bearer ${token}` } }).catch(() => {})
   await page.request.post('/api/control/estop/release', { data: {}, headers: { Authorization: `Bearer ${token}` } }).catch(() => {})
   await page.request.post('/api/tasks/control', { data: { action: 'stop' }, headers: { Authorization: `Bearer ${token}` } }).catch(() => {})
+  await page.request.post('/api/slam/mapping', { data: { action: 'start' }, headers: { Authorization: `Bearer ${token}` } }).catch(() => {})
   // 关闭可能残留的提示弹窗
   const confirmBtn = page.locator('.el-message-box:visible .el-message-box__btns button').last()
   if (await confirmBtn.count()) await confirmBtn.click({ timeout: 1500 }).catch(() => {})

@@ -52,7 +52,7 @@ export interface OccupancyGrid {
 }
 
 export interface MapBuffer {
-  data: Uint8Array
+  data: Int8Array
   width: number
   height: number
   resolution: number

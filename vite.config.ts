@@ -23,6 +23,7 @@ export default defineConfig(({ mode }) => {
   const proxy = {
     '/api': { target: proxyTarget, changeOrigin: true, ws: true },
     '/hls': { target: proxyTarget, changeOrigin: true },
+    '/history-photos': { target: proxyTarget, changeOrigin: true },
   }
   return {
     plugins: [

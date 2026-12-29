@@ -1,6 +1,8 @@
 import * as ROSLIB from 'roslib'
 import { APP_CONFIG } from '@/config'
 import { ReconnectBackoff, type ReconnectInfo } from '@/utils/reconnect'
+import { getToken } from '@/utils/auth'
+import { withRosToken, sanitizeWsUrl } from '@/utils/rosUrl'
 
 export interface TopicInfo {
   name: string
@@ -95,7 +97,8 @@ class RealRosApi implements RosApi {
   }
 
   connectUrl(url: string): Promise<boolean> {
-    this.currentUrl = url
+    // 存储不含 token 的基础地址，每次建连（含自动重连）动态拼装最新 Token
+    this.currentUrl = sanitizeWsUrl(url)
     this.manualDisconnect = false
     this.backoff.reset()
     this.notifyReconnectInfo({ reconnecting: false, attempt: 0, maxAttempts: this.backoff.maxAttempts, nextDelayMs: 0 })
@@ -119,7 +122,7 @@ class RealRosApi implements RosApi {
     this.topics.clear()
     this.publishTopicsCache.clear()
 
-    const url = this.currentUrl
+    const url = withRosToken(this.currentUrl, getToken())
     return new Promise<boolean>((resolve) => {
       let settled = false
       let closedHandled = false

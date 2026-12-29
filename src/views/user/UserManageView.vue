@@ -76,7 +76,7 @@ async function loadUsers() {
     savedRoles.clear()
     for (const u of users.value) savedRoles.set(String(u.userId), u.role)
   } catch (e: any) {
-    ElMessage.error(e?.message || '获取用户列表失败')
+    if (!e?.__notified) ElMessage.error(e?.message || '获取用户列表失败')
   } finally {
     loading.value = false
   }
@@ -98,7 +98,7 @@ async function onRoleChange(row: UserRow, val: string) {
     }
   } catch (e: any) {
     row.role = prev
-    ElMessage.error(e?.message || '角色更新失败，请重试')
+    if (!e?.__notified) ElMessage.error(e?.message || '角色更新失败，请重试')
   }
 }
 

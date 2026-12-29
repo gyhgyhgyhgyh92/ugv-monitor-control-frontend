@@ -56,4 +56,10 @@
     overflow-x: hidden;
     max-width: 100vw;
   }
+
+  // 手机端取消表格固定列 sticky 定位，避免固定右列覆盖底部急停栏与 Tabbar（BUG-016）
+  .table-scroll-wrap .el-table-fixed-column--right,
+  .table-scroll-wrap .el-table-fixed-column--left {
+    position: static !important;
+  }
 }

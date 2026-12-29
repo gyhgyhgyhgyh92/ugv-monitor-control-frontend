@@ -213,9 +213,32 @@ export async function dismissMessageBoxes(page, keepText = '') {
   }
 }
 
-export function rosPublishFor(topic, type, msg, durationMs) {
+// 浏览器/外部脚本统一经 3001 鉴权网关访问 ROS（VM 9090 仅绑 127.0.0.1 回环）
+let _cachedGatewayToken = process.env.UGV_ROS_TOKEN || ''
+async function getGatewayRosUrl() {
+  if (!_cachedGatewayToken) {
+    const r = await fetch(`${BASE}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: process.env.UGV_ROS_USER || 'admin', password: process.env.UGV_ROS_PASSWORD || 'admin123' }),
+      signal: AbortSignal.timeout(10000),
+    })
+    const body = await r.json()
+    _cachedGatewayToken = body?.data?.access_token || ''
+    if (!_cachedGatewayToken) throw new Error('获取网关访问 Token 失败')
+  }
+  const u = new URL(BASE)
+  u.protocol = u.protocol === 'https:' ? 'wss:' : 'ws:'
+  u.pathname = '/api/rosbridge'
+  u.search = ''
+  u.searchParams.set('token', _cachedGatewayToken)
+  return u.toString()
+}
+
+export async function rosPublishFor(topic, type, msg, durationMs) {
+  const wsUrl = await getGatewayRosUrl()
   return new Promise((resolve) => {
-    const ws = new WebSocket(`ws://${VM_IP}:9090`)
+    const ws = new WebSocket(wsUrl)
     const done = () => {
       try { ws.send(JSON.stringify({ op: 'publish', topic, msg: { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } } })) } catch {}
       try { ws.close() } catch {}
@@ -231,9 +254,10 @@ export function rosPublishFor(topic, type, msg, durationMs) {
   })
 }
 
-export function rosPublishOnce(topic, type, msg) {
+export async function rosPublishOnce(topic, type, msg) {
+  const wsUrl = await getGatewayRosUrl()
   return new Promise((resolve) => {
-    const ws = new WebSocket(`ws://${VM_IP}:9090`)
+    const ws = new WebSocket(wsUrl)
     const timer = setTimeout(() => { try { ws.close() } catch {} resolve(false) }, 4000)
     ws.on('open', () => {
       ws.send(JSON.stringify({ op: 'advertise', topic, type }))
@@ -250,9 +274,10 @@ export function rosPublishOnce(topic, type, msg) {
   })
 }
 
-export function rosReadOnce(topic, timeoutMs = 8000) {
+export async function rosReadOnce(topic, timeoutMs = 8000) {
+  const wsUrl = await getGatewayRosUrl()
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(`ws://${VM_IP}:9090`)
+    const ws = new WebSocket(wsUrl)
     const timer = setTimeout(() => { try { ws.close() } catch {} reject(new Error(`读 ${topic} 超时`)) }, timeoutMs)
     ws.on('open', () => ws.send(JSON.stringify({ op: 'subscribe', topic, throttle_rate: 200 })))
     ws.on('message', (raw) => {

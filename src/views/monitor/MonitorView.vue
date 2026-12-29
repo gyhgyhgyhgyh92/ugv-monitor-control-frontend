@@ -273,7 +273,7 @@ async function onSwitchMode(mode: 'MANUAL' | 'AUTO' | 'SIM') {
       ElMessage.warning(res?.msg || '模式切换未获车端确认')
     }
   } catch (err: any) {
-    ElMessage.error(err?.message || '模式切换失败，请检查设备连接')
+    if (!err?.__notified) ElMessage.error(err?.message || '模式切换失败，请检查设备连接')
   } finally {
     switchingMode.value = ''
   }
@@ -308,7 +308,7 @@ async function onFilterTrack() {
     displayTrack.value = (points || []).map((p) => ({ ...p, source: normalizeSource(p.source) }))
     trackFilteredCount.value = displayTrack.value.length
   } catch (err: any) {
-    ElMessage.error(err?.message || '历史轨迹查询失败')
+    if (!err?.__notified) ElMessage.error(err?.message || '历史轨迹查询失败')
   } finally {
     trackLoading.value = false
   }

@@ -9,6 +9,8 @@ import type { AltaraDataSource } from '@/utils/rosbridgeAdapter'
 import { SensorValueGuard } from '@/utils/sensorGuard'
 import { rosApi } from '@/api/ros'
 import { APP_CONFIG } from '@/config'
+import { getToken } from '@/utils/auth'
+import { getDefaultRosGatewayBaseUrl, withRosToken } from '@/utils/rosUrl'
 
 export interface ImuSample {
   t: number
@@ -88,8 +90,7 @@ export const useSensorStore = defineStore('sensor', () => {
   function start() {
     if (started) return
     started = true
-    const wsOverride = (import.meta.env.VITE_ROSBRIDGE_URL as string | undefined)
-    const url = wsOverride || `ws://${window.location.hostname || 'localhost'}:9090`
+    const url = withRosToken(getDefaultRosGatewayBaseUrl(), getToken())
 
     // 1) 迁移的 altara 类型化适配器直接接入传感器通道（自动重连 + 环形历史）
     const bindAltara = (source: AltaraDataSource, cb: (v: number, ts: number) => void) => {

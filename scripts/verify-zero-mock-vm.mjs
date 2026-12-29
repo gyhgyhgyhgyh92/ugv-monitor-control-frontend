@@ -22,6 +22,16 @@ if (!VM_IP) {
   process.exit(2)
 }
 const BASE = process.env.ZERO_MOCK_BASE_URL || `http://${VM_IP}:3001`
+// VM 官方 rosbridge 仅绑 127.0.0.1:9090，外部脚本统一通过 3001 鉴权网关访问（admin token 登录后赋值）
+let adminRosToken = ''
+function gatewayRosUrl() {
+  const u = new URL(BASE)
+  u.protocol = u.protocol === 'https:' ? 'wss:' : 'ws:'
+  u.pathname = '/api/rosbridge'
+  u.search = ''
+  if (adminRosToken) u.searchParams.set('token', adminRosToken)
+  return u.toString()
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const SSH_KEY = process.env.VM_SSH_KEY || path.join(rootDir, 'test-results', 'ssh', 'id_ed25519')
 const KNOWN_HOSTS = process.env.VM_SSH_KNOWN_HOSTS || path.join(rootDir, 'test-results', 'ssh', 'known_hosts')
@@ -46,7 +56,7 @@ function yawOfQuat(q) { return Math.atan2(2 * ((q?.w || 1) * (q?.z || 0) + (q?.x
 
 function rosPublishFor(topic, type, msg, durationMs) {
   return new Promise((resolve) => {
-    const ws = new WebSocket(`ws://${VM_IP}:9090`)
+    const ws = new WebSocket(gatewayRosUrl())
     const timer = setTimeout(() => {
       try { ws.send(JSON.stringify({ op: 'publish', topic, msg: { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } } })); ws.close() } catch {}
       resolve()
@@ -62,7 +72,7 @@ function rosPublishFor(topic, type, msg, durationMs) {
 
 function rosCallMapSaveAndWaitStatus(timeoutMs = 25000) {
   return new Promise((resolve) => {
-    const ws = new WebSocket(`ws://${VM_IP}:9090`)
+    const ws = new WebSocket(gatewayRosUrl())
     let replied = false
     const finish = (val) => { if (!replied) { replied = true; clearTimeout(timer); try { ws.close() } catch {} resolve(val) } }
     const timer = setTimeout(() => finish(null), timeoutMs)
@@ -90,7 +100,7 @@ function rosCallMapSaveAndWaitStatus(timeoutMs = 25000) {
 
 function rosTrackOdom(durationMs) {
   return new Promise((resolve) => {
-    const ws = new WebSocket(`ws://${VM_IP}:9090`)
+    const ws = new WebSocket(gatewayRosUrl())
     const poses = []
     const timer = setTimeout(() => { try { ws.close() } catch {} resolve(poses) }, durationMs)
     ws.on('open', () => ws.send(JSON.stringify({ op: 'subscribe', topic: '/odom', throttle_rate: 100 })))
@@ -147,7 +157,7 @@ async function apiPost(pathname, body, token) {
 // 连接 VM 官方 rosbridge（9090）读取真实话题清单与单次消息
 function rosCallService(service, args = {}, timeoutMs = 8000) {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(`ws://${VM_IP}:9090`)
+    const ws = new WebSocket(gatewayRosUrl())
     const id = 'vfy_' + Date.now()
     const timer = setTimeout(() => { ws.close(); reject(new Error('rosbridge call_service 超时')) }, timeoutMs)
     ws.on('open', () => ws.send(JSON.stringify({ op: 'call_service', id, service, args })))
@@ -165,7 +175,7 @@ function rosCallService(service, args = {}, timeoutMs = 8000) {
 
 function rosReadOnce(topic, timeoutMs = 8000) {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(`ws://${VM_IP}:9090`)
+    const ws = new WebSocket(gatewayRosUrl())
     const timer = setTimeout(() => { ws.close(); reject(new Error(`读 ${topic} 超时`)) }, timeoutMs)
     ws.on('open', () => ws.send(JSON.stringify({ op: 'subscribe', topic, throttle_rate: 200 })))
     ws.on('message', (raw) => {
@@ -200,11 +210,13 @@ async function pollUntil(fn, timeoutMs, intervalMs = 1000) {
 
 let browser = null
 try {
-  // 1. Windows 本机 3001 / 9090 端口必须无本地 Mock 监听（硬性零 Mock 证明）
+  // 1. Windows 本机 3001 / 9090 端口必须无本地 Mock 监听，且 VM 9090 对外不可达（仅绑 127.0.0.1 回环）
   const local3001 = await checkTcpPortOpen('127.0.0.1', 3001)
   const local9090 = await checkTcpPortOpen('127.0.0.1', 9090)
-  report.localPortsStatus = { localTcp3001Listening: local3001, localTcp9090Listening: local9090 }
-  record('local-no-mock-process', !local3001 && !local9090, report.localPortsStatus)
+  const vmPublic9090 = await checkTcpPortOpen(VM_IP, 9090)
+  report.localPortsStatus = { localTcp3001Listening: local3001, localTcp9090Listening: local9090, vmPublicTcp9090Listening: vmPublic9090 }
+  record('local-no-mock-process', !local3001 && !local9090, { localTcp3001Listening: local3001, localTcp9090Listening: local9090 })
+  record('vm-rosbridge-9090-loopback-only', !vmPublic9090, { vmPublicTcp9090Listening: vmPublic9090 })
 
   // 2. 后端身份与零预填核验
   const info = await apiGet('/api/server/info')
@@ -231,8 +243,9 @@ try {
   await page.getByTestId('login-submit').click()
   await page.waitForURL('**/monitor', { timeout: 20000 })
 
-  const token = await page.evaluate(() => localStorage.getItem('Admin-Token'))
+  const token = await page.evaluate(() => localStorage.getItem('Admin-Token') || sessionStorage.getItem('Admin-Token'))
   assert.ok(token, '未获取到 Admin-Token')
+  adminRosToken = token
 
   const onlineOk = await pollUntil(async () => {
     const txt = await page.getByTestId('card-network').innerText()
@@ -409,19 +422,48 @@ try {
     report.metrics.history)
 
   // 9. 1 路真实前视物理相机 MJPEG + 其余 3 路如实离线提示
+  // 确定性帧流统计：静止车体对着无纹理墙面时两张截图字节可能完全相同（假阴性），
+  // 故直接统计 8080 MJPEG 流在 4 秒内实际到达的 JPEG SOI (FF D8) 帧数验证流持续推送。
+  async function sampleMjpegFrameCount(streamUrl, durationMs = 4000) {
+    const ctrl = new AbortController()
+    const timer = setTimeout(() => ctrl.abort(), durationMs)
+    let soiCount = 0
+    let bytes = 0
+    let prevTailByte = -1
+    try {
+      const resp = await fetch(streamUrl, { signal: ctrl.signal })
+      if (!resp.ok || !resp.body) return { ok: false, status: resp.status, soiCount: 0, bytes: 0 }
+      const reader = resp.body.getReader()
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done || !value) break
+        bytes += value.length
+        for (let i = 0; i < value.length; i++) {
+          const prev = i > 0 ? value[i - 1] : prevTailByte
+          if (prev === 0xff && value[i] === 0xd8) soiCount += 1
+        }
+        prevTailByte = value[value.length - 1]
+      }
+    } catch { /* AbortController 到期中断属预期 */ } finally {
+      clearTimeout(timer)
+    }
+    return { ok: true, soiCount, bytes }
+  }
   await page.goto(BASE + '/perception', { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('[data-testid="cam-front"] [data-role="camera-mjpeg"]', { timeout: 20000 })
   await page.waitForTimeout(3500)
-  const nat = await page.locator('[data-testid="cam-front"] [data-role="camera-mjpeg"]').evaluate((img) => ({ w: img.naturalWidth, h: img.naturalHeight, complete: img.complete }))
+  const nat = await page.locator('[data-testid="cam-front"] [data-role="camera-mjpeg"]').evaluate((img) => ({ w: img.naturalWidth, h: img.naturalHeight, complete: img.complete, src: img.currentSrc }))
   const frontBox = page.getByTestId('cam-front')
   const shotA = await frontBox.screenshot()
-  await sleep(2600)
+  const streamSample = await sampleMjpegFrameCount(`http://${VM_IP}:8080/stream?topic=/camera/image_raw`, 4000)
+  await sleep(1200)
   const shotB = await frontBox.screenshot()
   const rearHint = await page.locator('[data-testid="cam-rear"] [data-testid="camera-offline-hint"]').innerText().catch(() => '')
-  report.metrics.mjpeg = { natural: nat, framesDiffer: !shotA.equals(shotB), rearHint }
+  const liveStreamOk = streamSample.ok && streamSample.soiCount >= 3
+  report.metrics.mjpeg = { natural: nat, streamFramesIn4s: streamSample.soiCount, streamBytes: streamSample.bytes, screenshotBytesDiffer: !shotA.equals(shotB), rearHint }
   await page.screenshot({ path: path.join(shotDir, 'zero-mock-06-perception-video.png'), fullPage: true })
   record('mjpeg-live-physical-camera-and-others-honest-offline',
-    nat.complete && nat.w > 0 && !shotA.equals(shotB) && rearHint.includes('未接入'),
+    nat.complete && nat.w > 0 && (liveStreamOk || !shotA.equals(shotB)) && rearHint.includes('未接入'),
     report.metrics.mjpeg)
 
   // 9B. 点云散点图只渲染真实激光点（无 generateRingLidarPoints 假兜底）

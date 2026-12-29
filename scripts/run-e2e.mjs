@@ -15,6 +15,10 @@ const tmpDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ugv-e2e-data-'))
 
 const mock = await createMockServer({ dataDir: tmpDataDir })
 await mock.start()
+// 预置一张带 JPEG SOI 魔数的测试图片供 dev 代理 /history-photos 断言（验证代理到后端而非 SPA HTML）
+const probePhotosDir = path.join(tmpDataDir, 'photos')
+fs.mkdirSync(probePhotosDir, { recursive: true })
+fs.writeFileSync(path.join(probePhotosDir, 'probe_dev.jpg'), Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(256, 0x11), Buffer.from([0xff, 0xd9])]))
 await new Promise((r) => setTimeout(r, 600))
 
 let viteProc = null
@@ -110,6 +114,7 @@ try {
       'alarms-fault.spec.ts',
       'history-export-video.spec.ts',
       'responsive.spec.ts',
+      'map-library-slam.spec.ts',
     ])
   }
 } catch (err) {

@@ -127,10 +127,24 @@ test.describe('历史回放同步、CSV/Excel/JSZip 导出与日志导出（A06�
     expect(alarmXlsx.suggestedFilename().endsWith('.xlsx')).toBe(true)
 
     await page.getByRole('tab', { name: '操作与任务日志' }).click()
+    const tk = await page.evaluate(() => localStorage.getItem('Admin-Token') || sessionStorage.getItem('Admin-Token') || '')
+    const srvLogsResp = await page.request.get('/api/control/logs', { headers: { Authorization: `Bearer ${tk}` } })
+    const srvLogs = (await srvLogsResp.json()).data || []
+    expect(srvLogs.length).toBeGreaterThan(0)
+
     await page.getByRole('button', { name: '同步车端日志' }).click()
-    await page.waitForTimeout(600)
+    await page.waitForTimeout(800)
+    const summaryText = await page.locator('.log-summary-line').innerText()
+    const shownMatch = summaryText.match(/共\s*(\d+)\s*条/)
+    expect(shownMatch).toBeTruthy()
+    expect(Number(shownMatch![1])).toBeGreaterThanOrEqual(srvLogs.length)
+
     const [logCsv] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-tasklog-csv').click()])
     expect(logCsv.suggestedFilename().endsWith('.csv')).toBe(true)
+    const csvLines = fs.readFileSync(await logCsv.path(), 'utf-8').replace(/^﻿/, '').split(/\r?\n/).filter((l) => l.trim().length > 0)
+    expect(csvLines.length).toBeGreaterThan(1)
+    expect(csvLines[0]).toContain('指令类型')
+
     const [logXlsx] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-tasklog-excel').click()])
     expect(logXlsx.suggestedFilename().endsWith('.xlsx')).toBe(true)
   })

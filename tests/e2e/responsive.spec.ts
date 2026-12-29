@@ -91,4 +91,56 @@ test.describe('PC / 平板 / 手机响应式适配与 Vant 移动端组件（A12
 
     await ctx.close()
   })
+
+  test('BUG-015、BUG-016 移动端完整导航/历史/用户/退出入口与告警表格不遮挡底部 Tabbar', async ({ browser, baseURL }) => {
+    for (const role of ['admin', 'viewer'] as const) {
+      const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, baseURL, isMobile: true, hasTouch: true })
+      const p = await ctx.newPage()
+      await loginAs(p, role)
+      await p.bringToFront()
+
+      await expect(p.locator('.van-nav-bar').first()).toBeVisible()
+      await p.getByTestId('mobile-menu-btn').click()
+      await expect(p.getByTestId('mobile-logout-btn')).toBeVisible({ timeout: 5000 })
+      await expect(p.getByTestId('mobile-nav-history')).toBeVisible()
+      if (role === 'admin') {
+        await expect(p.getByTestId('mobile-nav-users')).toBeVisible()
+        await p.getByTestId('mobile-nav-users').click()
+        await p.waitForURL(/\/users$/, { timeout: 10000 })
+      } else {
+        await expect(p.getByTestId('mobile-nav-users')).toHaveCount(0)
+        await p.getByTestId('mobile-nav-history').click()
+        await p.waitForURL(/\/history$/, { timeout: 10000 })
+      }
+
+      // Tabbar 保留历史入口且不被表格固定列遮挡
+      await expect(p.locator('.van-tabbar')).toContainText('历史')
+      await p.goto('/alarms')
+      await p.waitForTimeout(1000)
+      await assertNoHorizontalOverflow(p, `mobile375 ${role} /alarms`)
+      const hits = await p.evaluate(() => {
+        return Array.from(document.querySelectorAll('.van-tabbar .van-tabbar-item')).map((el) => {
+          const r = el.getBoundingClientRect()
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+          return { text: el.textContent, insideTabbar: !!(hit && hit.closest('.van-tabbar')), cls: hit ? hit.className : '' }
+        })
+      })
+      expect(hits.length).toBeGreaterThanOrEqual(4)
+      for (const h of hits) expect(h.insideTabbar, `Tab ${h.text} 命中被 ${h.cls} 拦截`).toBe(true)
+
+      await p.locator('.van-tabbar-item').filter({ hasText: '监控' }).first().click()
+      await p.waitForURL(/\/monitor$/, { timeout: 10000 })
+      await p.locator('.van-tabbar-item').filter({ hasText: '告警' }).first().click()
+      await p.waitForURL(/\/alarms$/, { timeout: 10000 })
+
+      // 移动端退出登录入口可用且清理双存储 Token
+      await p.getByTestId('mobile-menu-btn').click()
+      await expect(p.getByTestId('mobile-logout-btn')).toBeVisible()
+      await p.getByTestId('mobile-logout-btn').click()
+      await p.waitForURL(/\/login/, { timeout: 10000 })
+      const leftover = await p.evaluate(() => (localStorage.getItem('Admin-Token') || '') + (sessionStorage.getItem('Admin-Token') || ''))
+      expect(leftover).toBe('')
+      await ctx.close()
+    }
+  })
 })

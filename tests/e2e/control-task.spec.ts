@@ -91,6 +91,27 @@ test.describe('手动控制、急停锁定、AI 路径规划与任务序列控�
     await expect(page.getByTestId('dpad-up')).toBeEnabled()
   })
 
+  test('BUG-010 急停持久化锁在刷新页面后仍恢复横幅与禁用态，解锁后恢复控制', async ({ page }) => {
+    await loginAs(page, 'admin')
+    await page.goto('/control')
+    await expect(page.locator('.layout-header').first()).toContainText('在线')
+
+    await page.getByTestId('estop-control-btn').click()
+    await expect(page.locator('[data-testid="estop-banner"]:visible').first()).toBeVisible({ timeout: 8000 })
+    expect((await callApi(page, 'POST', '/api/control/command', { type: 'velocity', linear: 0.5 })).status).toBe(423)
+
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await expect(page.locator('[data-testid="estop-banner"]:visible').first()).toBeVisible({ timeout: 15000 })
+    await expect(page.getByTestId('dpad-up').first()).toBeDisabled({ timeout: 10000 })
+    await expect(page.getByTestId('estop-release-btn').first()).toBeVisible()
+    expect((await callApi(page, 'POST', '/api/control/command', { type: 'velocity', linear: 0.5 })).status).toBe(423)
+
+    await page.getByTestId('estop-release-btn').first().click()
+    await page.getByRole('button', { name: '确认解锁' }).click()
+    await expect(page.locator('[data-testid="estop-banner"]:visible')).toHaveCount(0, { timeout: 10000 })
+    await expect(page.getByTestId('dpad-up').first()).toBeEnabled({ timeout: 10000 })
+  })
+
   test('C10–C12 路径规划避障路线展示与途经点增删、拖拽重规划', async ({ page }) => {
     await loginAs(page, 'admin')
     await page.goto('/control')

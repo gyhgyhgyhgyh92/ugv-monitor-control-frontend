@@ -1,8 +1,16 @@
 <template>
   <section class="slam-workbench">
     <div class="wb-intro">
-      SLAM 工作台（主体原生组件组装）：含地图画笔修补、禁行区编辑、航点巡检、ROS 话题浏览器与 YOLO 智能跟随
+      SLAM 工作台：含画笔修补地图、图层标注（不约束车端运动）、建图暂停/继续、磁盘地图库、航点巡检与 YOLO 智能跟随
     </div>
+    <el-alert
+      v-if="!userStore.hasPerm('control:manual')"
+      type="info"
+      :closable="false"
+      style="flex-shrink: 0; border-radius: 0"
+      data-testid="slam-readonly-notice"
+      title="当前为只读角色：可查看实时地图、遥测与历史地图快照，控制、巡检与编辑入口已隐藏"
+    />
     <AppHeader />
     <div class="wb-body">
       <div class="wb-left"><LeftToolbar /></div>
@@ -19,7 +27,9 @@
 </template>
 
 <script setup lang="ts">
+import { onMounted } from 'vue'
 import { useMapStore } from '@/pinia/map'
+import { useUserStore } from '@/pinia/user'
 import AppHeader from '@/components/Header.vue'
 import LeftToolbar from '@/components/LeftToolbar.vue'
 import MapCanvas from '@/components/MapCanvas.vue'
@@ -32,6 +42,13 @@ import FollowCameraPopup from '@/components/FollowCameraPopup.vue'
 defineOptions({ name: 'SlamWorkbench' })
 
 const mapStore = useMapStore()
+const userStore = useUserStore()
+
+onMounted(() => {
+  void mapStore.refreshMappingState()
+  void mapStore.fetchSavedMaps().catch(() => {})
+  void mapStore.loadEditorAnnotations().catch(() => {})
+})
 </script>
 
 <style scoped lang="scss">

@@ -114,11 +114,14 @@ async function handleRequestError(
     || (!error.response ? '网络连接异常，请检查网络或服务状态' : '')
     || (canRetryError && retryable ? '指令发送失败，请检查设备连接状态' : `请求失败${status ? `（状态码 ${status}）` : ''}`)
 
+  // 标记拦截器已弹过提示，业务层 catch 据此去重（保留重试耗尽弹窗与静默配置原语义）
+  let notified = false
   if (status === 401) {
     const headerFlags = (cfg.headers || {}) as Record<string, any>
     const noTokenWhitelist = (cfg.isToken ?? headerFlags.isToken) === false
     if (!noTokenWhitelist && !isReloginShowing) {
       isReloginShowing = true
+      notified = true
       ElMessageBox.confirm('登录状态已过期，请重新登录', '系统提示', {
         type: 'warning',
         confirmButtonText: '重新登录',
@@ -135,6 +138,7 @@ async function handleRequestError(
     }
   } else if (canRetryError && retryable) {
     if (!cfg.silentError) {
+      notified = true
       ElMessageBox.alert(`指令发送失败（已重试 ${maxRetries} 次），请检查设备连接状态`, '控制指令发送失败', {
         type: 'error',
         confirmButtonText: '知道了'
@@ -149,15 +153,18 @@ async function handleRequestError(
     }
   } else if (!cfg.silentError) {
     ElMessage.error(msg)
+    notified = true
   }
 
   if (error.__businessError) {
     error.message = msg
+    if (notified) error.__notified = true
     return Promise.reject(error)
   }
   const err: any = new Error(msg)
   err.code = status ?? error.code
   err.response = error.response
+  if (notified) err.__notified = true
   return Promise.reject(err)
 }
 

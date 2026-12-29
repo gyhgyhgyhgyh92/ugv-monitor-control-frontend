@@ -159,6 +159,25 @@ describe('control store：限速、权限/急停拦截与急停解锁回执', ()
       retryable: false,
     }))
   })
+
+  it('syncEstopState 从 /api/control/state 恢复持久化急停锁，接口失败时保持当前锁定状态（BUG-010）', async () => {
+    const robotStore = useRobotStore()
+    const controlStore = useControlStore()
+    robotStore.safetyStopped = false
+    mockRequest.mockResolvedValueOnce({ code: 200, data: { estopActive: true } } as any)
+    await controlStore.syncEstopState()
+    expect(robotStore.safetyStopped).toBe(true)
+    expect(controlStore.estopLocked).toBe(true)
+    expect(mockRequest).toHaveBeenLastCalledWith(expect.objectContaining({ url: '/api/control/state', method: 'get' }))
+
+    mockRequest.mockRejectedValueOnce(new Error('network down'))
+    await controlStore.syncEstopState()
+    expect(robotStore.safetyStopped).toBe(true)
+
+    mockRequest.mockResolvedValueOnce({ code: 200, data: { estopActive: false } } as any)
+    await controlStore.syncEstopState()
+    expect(robotStore.safetyStopped).toBe(false)
+  })
 })
 
 /** 数值近似匹配器（供 toHaveBeenLastCalledWith 内嵌断言浮点）。 */

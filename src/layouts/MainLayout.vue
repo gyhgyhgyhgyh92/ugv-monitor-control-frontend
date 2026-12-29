@@ -82,7 +82,11 @@
   </el-container>
 
   <div v-else class="mobile-layout" :data-bus-connected="realtimeBusStatus.connected">
-    <van-nav-bar :title="String(route.meta.title || '无人车监控')" />
+    <van-nav-bar :title="String(route.meta.title || '无人车监控')">
+      <template #right>
+        <span class="mobile-menu-trigger" data-testid="mobile-menu-btn" @click="mobileMenuVisible = true">菜单</span>
+      </template>
+    </van-nav-bar>
     <div class="mobile-status-bar">
       <span :class="robotStore.status.connected ? 'online-text' : 'offline-text'">
         ● {{ robotStore.status.connected ? '在线' : '离线' }}
@@ -115,7 +119,7 @@
       <router-view />
     </div>
 
-    <div v-if="userStore.hasPerm('control:manual')" class="mobile-action-bar">
+    <div v-if="userStore.hasPerm('control:manual')" class="mobile-action-bar" data-testid="mobile-action-bar">
       <el-button
         type="danger"
         size="large"
@@ -134,9 +138,33 @@
       >解锁控制</el-button>
     </div>
 
-    <van-tabbar :model-value="mobileTabIndex" fixed @update:model-value="onMobileTabChange">
-      <van-tabbar-item v-for="tab in mobileTabs" :key="tab.to" :name="tab.index">{{ tab.label }}</van-tabbar-item>
+    <van-tabbar :model-value="mobileTabIndex" :fixed="false" @update:model-value="onMobileTabChange">
+      <van-tabbar-item v-for="(tab, index) in mobileTabs" :key="tab.to" :name="index">{{ tab.label }}</van-tabbar-item>
     </van-tabbar>
+
+    <van-popup v-model:show="mobileMenuVisible" position="right" :style="{ width: '70%', maxWidth: '320px', height: '100%' }">
+      <div class="mobile-drawer">
+        <div class="mobile-drawer-header">
+          <strong>功能导航</strong>
+          <span class="mobile-drawer-close" data-testid="mobile-menu-close" @click="mobileMenuVisible = false">关闭</span>
+        </div>
+        <div class="mobile-drawer-body">
+          <div
+            v-for="item in menuItems"
+            :key="String(item.path)"
+            class="mobile-drawer-item"
+            :class="{ active: route.path === '/' + item.path }"
+            :data-testid="'mobile-nav-' + item.path"
+            @click="goMobileMenu('/' + item.path)"
+          >
+            {{ item.meta?.title || item.path }}
+          </div>
+        </div>
+        <div class="mobile-drawer-footer">
+          <button type="button" class="mobile-drawer-logout" data-testid="mobile-logout-btn" @click="handleMobileLogout">退出登录</button>
+        </div>
+      </div>
+    </van-popup>
   </div>
 </template>
 
@@ -185,20 +213,21 @@ const roleLabel = computed(() => ROLE_NAMES[userStore.roles[0]] || userStore.rol
 const mobileTabs = computed(() => {
   const isViewer = userStore.roles.includes('viewer') && !userStore.roles.some((r) => r === 'admin' || r === 'operator')
   const tabs = [
-    { label: '监控', to: '/monitor', index: 0 },
-    { label: '感知', to: '/perception', index: 1 },
+    { label: '监控', to: '/monitor' },
+    { label: '感知', to: '/perception' },
   ]
   if (isViewer) {
     return [
       ...tabs,
-      { label: '告警', to: '/alarms', index: 2 },
-      { label: '历史回放', to: '/history', index: 3 },
+      { label: '告警', to: '/alarms' },
+      { label: '历史回放', to: '/history' },
     ]
   }
   return [
     ...tabs,
-    { label: '控制', to: '/control', index: 2 },
-    { label: '告警/日志', to: '/alarms', index: 3 },
+    { label: '控制', to: '/control' },
+    { label: '告警/日志', to: '/alarms' },
+    { label: '历史', to: '/history' },
   ]
 })
 
@@ -210,6 +239,12 @@ const mobileTabIndex = computed(() => {
 function onMobileTabChange(value: string | number) {
   const tab = mobileTabs.value[Number(value)]
   if (tab && route.path !== tab.to) void router.push(tab.to)
+}
+
+const mobileMenuVisible = ref(false)
+function goMobileMenu(to: string) {
+  mobileMenuVisible.value = false
+  if (route.path !== to) void router.push(to)
 }
 
 function onResize() {
@@ -236,6 +271,11 @@ async function handleLogout() {
   await router.push('/login')
 }
 
+async function handleMobileLogout() {
+  mobileMenuVisible.value = false
+  await handleLogout()
+}
+
 onMounted(() => {
   window.addEventListener('resize', onResize)
   if (!robotStore.status.connected) robotStore.connect()
@@ -248,6 +288,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('resize', onResize)
+  sensorStore.stop()
 })
 </script>
 
@@ -451,21 +492,22 @@ onUnmounted(() => {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 10px 10px 124px;
+  padding: 10px 10px 12px;
+  isolation: isolate;
 }
 
 .mobile-action-bar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 50px;
-  z-index: 100;
+  position: relative;
+  flex-shrink: 0;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  z-index: 20;
   display: flex;
   gap: 10px;
   padding: 8px 12px;
-  background: rgba(255, 255, 255, 0.97);
+  background: #ffffff;
   border-top: 1px solid #cbd5e1;
-  box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.08);
 }
 
 .mobile-estop-btn {
@@ -475,8 +517,83 @@ onUnmounted(() => {
   letter-spacing: 1px;
 }
 
+:deep(.van-tabbar) {
+  position: relative;
+  flex-shrink: 0;
+  z-index: 30;
+  border-top: 1px solid #e2e8f0;
+}
+
 :deep(.van-tabbar-item) {
   font-size: 11px;
   padding: 0 2px;
+}
+
+.mobile-menu-trigger {
+  color: #2563eb;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 6px;
+  user-select: none;
+}
+
+.mobile-drawer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #ffffff;
+}
+
+.mobile-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 15px;
+}
+
+.mobile-drawer-close {
+  color: #2563eb;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.mobile-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+
+.mobile-drawer-item {
+  padding: 13px 18px;
+  font-size: 14px;
+  color: #1e293b;
+  cursor: pointer;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.mobile-drawer-item.active {
+  color: #2563eb;
+  background: #eff6ff;
+  font-weight: 600;
+}
+
+.mobile-drawer-footer {
+  padding: 14px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.mobile-drawer-logout {
+  width: 100%;
+  padding: 10px 0;
+  border: 1px solid #ef4444;
+  border-radius: 6px;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
 }
 </style>

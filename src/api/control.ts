@@ -27,3 +27,13 @@ export function sendControlCommand(payload: ControlCommandPayload): Promise<any>
     silentError: false,
   })
 }
+
+/** 查询后端控制状态（含持久化 estopActive），静默失败供调用方 fail-safe 处理。 */
+export function getControlState(): Promise<any> {
+  return request({
+    url: '/api/control/state',
+    method: 'get',
+    silentError: true,
+    retryable: false,
+  })
+}

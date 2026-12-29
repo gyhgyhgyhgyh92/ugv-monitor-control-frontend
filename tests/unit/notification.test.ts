@@ -48,6 +48,8 @@ describe('桌面通知与声音开关（R34/R35）', () => {
     const ok = await store.sendDesktopNotification('测试告警', '降级提示')
     expect(ok).toBe(false)
     expect(ElNotification).toHaveBeenCalled()
+    // 降级通知放在右下角，避免覆盖顶部告警横幅右侧按钮（BUG-011）
+    expect(ElNotification).toHaveBeenCalledWith(expect.objectContaining({ position: 'bottom-right' }))
     vi.unstubAllGlobals()
   })
 
